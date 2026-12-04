@@ -10,6 +10,13 @@
     <ItemGroup>
 		<Content Remove="publish\**" />
 		<None Remove="publish\**" />
+		<!-- The test project lives in a subfolder; keep its files out of the web project. -->
+		<Compile Remove="MartinsWeb.Tests\**" />
+		<Content Remove="MartinsWeb.Tests\**" />
+		<None Remove="MartinsWeb.Tests\**" />
+		<EmbeddedResource Remove="MartinsWeb.Tests\**" />
+		<!-- The example secrets file is documentation only; do not publish it. -->
+		<Content Update="appsettings.Secrets.example.json" CopyToPublishDirectory="Never" />
 	</ItemGroup>
 
   <ItemGroup>
@@ -20,10 +27,6 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.7" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Components\Pages\TableTennis\AdminTT\" />
   </ItemGroup>
 
 </Project>

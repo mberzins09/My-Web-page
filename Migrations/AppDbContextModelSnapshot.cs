@@ -17,7 +17,39 @@ namespace MartinsWeb.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.7");
 
-            modelBuilder.Entity("MartinsWeb.Models.ApiSportsConfig", b =>
+            modelBuilder.Entity("MartinsWeb.Common.Models.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TournamentsWon")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.ApiSportsConfig", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -50,7 +82,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("ApiSportsConfigs");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.ApiSyncLog", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.ApiSyncLog", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -77,7 +109,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("ApiSyncLogs");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.ApiTeamMapping", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.ApiTeamMapping", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -104,7 +136,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("ApiTeamMappings");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.Country", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.Country", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -123,7 +155,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("Countries");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.CountryRanking", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.CountryRanking", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -150,7 +182,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("CountryRankings");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.Game", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.Game", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -211,7 +243,351 @@ namespace MartinsWeb.Migrations
                     b.ToTable("Games");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.GameSetTT", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.GroupTeam", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CountryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TeamName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
+
+                    b.ToTable("GroupTeams");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.Prediction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("GameId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PredictedAwayFullTime")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PredictedAwayScore")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PredictedHomeFullTime")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PredictedHomeScore")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("PredictedIsOvertime")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GameId");
+
+                    b.HasIndex("UserId", "GameId")
+                        .IsUnique();
+
+                    b.ToTable("Predictions");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.PredictionsHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("TournamentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TournamentName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("WinsAwarded")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId");
+
+                    b.ToTable("PredictionsHistories");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.PredictionsHistoryEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PlayerName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PredictionsHistoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PredictionsHistoryId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PredictionsHistoryEntries");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.Tournament", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ParticipatingCountryIds")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PointsCalculationType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SportType")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Tournaments");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.TournamentGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Event")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("TournamentId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId");
+
+                    b.ToTable("TournamentGroups");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.UserGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PointsCalculationType")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TournamentId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId");
+
+                    b.ToTable("UserGroups");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.UserGroupMember", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserGroupId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserGroupId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("UserGroupMembers");
+                });
+
+            modelBuilder.Entity("MartinsWeb.SecretSanta.Models.SecretSantaDraw", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Completed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EmailBody")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EmailSubject")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("LastYearRestriction")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("SpouseRestriction")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SecretSantaDraws");
+                });
+
+            modelBuilder.Entity("MartinsWeb.SecretSanta.Models.SecretSantaPairing", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DrawId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("EmailSent")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("GifteeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("GifteeName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GifterEmail")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("GifterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("GifterName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DrawId");
+
+                    b.HasIndex("GifteeId");
+
+                    b.HasIndex("GifterId");
+
+                    b.ToTable("SecretSantaPairings");
+                });
+
+            modelBuilder.Entity("MartinsWeb.SecretSanta.Models.SecretSantaParticipant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("LastYearGifteeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SpouseId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LastYearGifteeId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("SpouseId");
+
+                    b.ToTable("SecretSantaParticipants");
+                });
+
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.GameSetTT", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -237,7 +613,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("GameSetsTT", (string)null);
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.GameTT", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.GameTT", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -293,30 +669,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("GamesTT", (string)null);
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.GroupTeam", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("CountryId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("GroupId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("TeamName")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GroupId");
-
-                    b.ToTable("GroupTeams");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.LgtfEntry", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.LgtfEntry", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -346,7 +699,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("LgtfEntries");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.PlayerTT", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.PlayerTT", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -372,101 +725,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("PlayersTT", (string)null);
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.Prediction", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("GameId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("PredictedAwayFullTime")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("PredictedAwayScore")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("PredictedHomeFullTime")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("PredictedHomeScore")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("PredictedIsOvertime")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GameId");
-
-                    b.HasIndex("UserId", "GameId")
-                        .IsUnique();
-
-                    b.ToTable("Predictions");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.PredictionsHistory", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("CompletedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("TournamentId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("TournamentName")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("WinsAwarded")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TournamentId");
-
-                    b.ToTable("PredictionsHistories");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.PredictionsHistoryEntry", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("PlayerName")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Points")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("PredictionsHistoryId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("UserId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PredictionsHistoryId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("PredictionsHistoryEntries");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.SeptemberPlayer", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.SeptemberPlayer", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -494,7 +753,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("SeptemberPlayers");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TeamEntry", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TeamEntry", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -512,7 +771,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("TeamEntries");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TeamPlayerEntry", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TeamPlayerEntry", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -539,73 +798,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("TeamPlayerEntries");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.Tournament", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Icon")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("ParticipatingCountryIds")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("PointsCalculationType")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Slug")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("SportType")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Year")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Tournaments");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.TournamentGroup", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Event")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("TournamentId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TournamentId");
-
-                    b.ToTable("TournamentGroups");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.TournamentPlayerTT", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TournamentPlayerTT", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -639,7 +832,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("TournamentPlayersTT", (string)null);
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TournamentSeason", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TournamentSeason", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -654,7 +847,7 @@ namespace MartinsWeb.Migrations
                     b.ToTable("TournamentSeason", (string)null);
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TournamentTT", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TournamentTT", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -697,86 +890,9 @@ namespace MartinsWeb.Migrations
                     b.ToTable("TournamentsTT", (string)null);
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.User", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.ApiSportsConfig", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsAdmin")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("TournamentsWon")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Users");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.UserGroup", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("PointsCalculationType")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("TournamentId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TournamentId");
-
-                    b.ToTable("UserGroups");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.UserGroupMember", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("UserGroupId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("UserGroupId", "UserId")
-                        .IsUnique();
-
-                    b.ToTable("UserGroupMembers");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.ApiSportsConfig", b =>
-                {
-                    b.HasOne("MartinsWeb.Models.Tournament", "Tournament")
+                    b.HasOne("MartinsWeb.PredictionGames.Models.Tournament", "Tournament")
                         .WithMany()
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -785,9 +901,9 @@ namespace MartinsWeb.Migrations
                     b.Navigation("Tournament");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.ApiTeamMapping", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.ApiTeamMapping", b =>
                 {
-                    b.HasOne("MartinsWeb.Models.Tournament", "Tournament")
+                    b.HasOne("MartinsWeb.PredictionGames.Models.Tournament", "Tournament")
                         .WithMany()
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -796,9 +912,9 @@ namespace MartinsWeb.Migrations
                     b.Navigation("Tournament");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.CountryRanking", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.CountryRanking", b =>
                 {
-                    b.HasOne("MartinsWeb.Models.Country", "Country")
+                    b.HasOne("MartinsWeb.PredictionGames.Models.Country", "Country")
                         .WithMany("Rankings")
                         .HasForeignKey("CountryId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -807,14 +923,14 @@ namespace MartinsWeb.Migrations
                     b.Navigation("Country");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.Game", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.Game", b =>
                 {
-                    b.HasOne("MartinsWeb.Models.TournamentGroup", "TournamentGroup")
+                    b.HasOne("MartinsWeb.PredictionGames.Models.TournamentGroup", "TournamentGroup")
                         .WithMany("Games")
                         .HasForeignKey("GroupId")
                         .OnDelete(DeleteBehavior.Cascade);
 
-                    b.HasOne("MartinsWeb.Models.Tournament", "Tournament")
+                    b.HasOne("MartinsWeb.PredictionGames.Models.Tournament", "Tournament")
                         .WithMany("Games")
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -824,9 +940,143 @@ namespace MartinsWeb.Migrations
                     b.Navigation("TournamentGroup");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.GameSetTT", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.GroupTeam", b =>
                 {
-                    b.HasOne("MartinsWeb.Models.GameTT", "Game")
+                    b.HasOne("MartinsWeb.PredictionGames.Models.TournamentGroup", "Group")
+                        .WithMany("Teams")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.Prediction", b =>
+                {
+                    b.HasOne("MartinsWeb.PredictionGames.Models.Game", "Game")
+                        .WithMany("Predictions")
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MartinsWeb.Common.Models.User", "User")
+                        .WithMany("Predictions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Game");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.PredictionsHistory", b =>
+                {
+                    b.HasOne("MartinsWeb.PredictionGames.Models.Tournament", "Tournament")
+                        .WithMany()
+                        .HasForeignKey("TournamentId");
+
+                    b.Navigation("Tournament");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.PredictionsHistoryEntry", b =>
+                {
+                    b.HasOne("MartinsWeb.PredictionGames.Models.PredictionsHistory", "History")
+                        .WithMany("Entries")
+                        .HasForeignKey("PredictionsHistoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MartinsWeb.Common.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("History");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.TournamentGroup", b =>
+                {
+                    b.HasOne("MartinsWeb.PredictionGames.Models.Tournament", "Tournament")
+                        .WithMany("Groups")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Tournament");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.UserGroup", b =>
+                {
+                    b.HasOne("MartinsWeb.PredictionGames.Models.Tournament", "Tournament")
+                        .WithMany()
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tournament");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.UserGroupMember", b =>
+                {
+                    b.HasOne("MartinsWeb.PredictionGames.Models.UserGroup", "UserGroup")
+                        .WithMany("Members")
+                        .HasForeignKey("UserGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MartinsWeb.Common.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("UserGroup");
+                });
+
+            modelBuilder.Entity("MartinsWeb.SecretSanta.Models.SecretSantaPairing", b =>
+                {
+                    b.HasOne("MartinsWeb.SecretSanta.Models.SecretSantaDraw", "Draw")
+                        .WithMany("Pairings")
+                        .HasForeignKey("DrawId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MartinsWeb.SecretSanta.Models.SecretSantaParticipant", null)
+                        .WithMany()
+                        .HasForeignKey("GifteeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MartinsWeb.SecretSanta.Models.SecretSantaParticipant", null)
+                        .WithMany()
+                        .HasForeignKey("GifterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Draw");
+                });
+
+            modelBuilder.Entity("MartinsWeb.SecretSanta.Models.SecretSantaParticipant", b =>
+                {
+                    b.HasOne("MartinsWeb.SecretSanta.Models.SecretSantaParticipant", "LastYearGiftee")
+                        .WithMany()
+                        .HasForeignKey("LastYearGifteeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MartinsWeb.SecretSanta.Models.SecretSantaParticipant", "Spouse")
+                        .WithMany()
+                        .HasForeignKey("SpouseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LastYearGiftee");
+
+                    b.Navigation("Spouse");
+                });
+
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.GameSetTT", b =>
+                {
+                    b.HasOne("MartinsWeb.TableTennis.Models.GameTT", "Game")
                         .WithMany("Sets")
                         .HasForeignKey("GameId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -835,19 +1085,19 @@ namespace MartinsWeb.Migrations
                     b.Navigation("Game");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.GameTT", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.GameTT", b =>
                 {
-                    b.HasOne("MartinsWeb.Models.PlayerTT", "Player1")
+                    b.HasOne("MartinsWeb.TableTennis.Models.PlayerTT", "Player1")
                         .WithMany()
                         .HasForeignKey("Player1Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("MartinsWeb.Models.PlayerTT", "Player2")
+                    b.HasOne("MartinsWeb.TableTennis.Models.PlayerTT", "Player2")
                         .WithMany()
                         .HasForeignKey("Player2Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("MartinsWeb.Models.TournamentTT", "Tournament")
+                    b.HasOne("MartinsWeb.TableTennis.Models.TournamentTT", "Tournament")
                         .WithMany("Games")
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -860,20 +1110,9 @@ namespace MartinsWeb.Migrations
                     b.Navigation("Tournament");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.GroupTeam", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.PlayerTT", b =>
                 {
-                    b.HasOne("MartinsWeb.Models.TournamentGroup", "Group")
-                        .WithMany("Teams")
-                        .HasForeignKey("GroupId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Group");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.PlayerTT", b =>
-                {
-                    b.HasOne("MartinsWeb.Models.User", "User")
+                    b.HasOne("MartinsWeb.Common.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -881,54 +1120,9 @@ namespace MartinsWeb.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.Prediction", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TeamPlayerEntry", b =>
                 {
-                    b.HasOne("MartinsWeb.Models.Game", "Game")
-                        .WithMany("Predictions")
-                        .HasForeignKey("GameId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MartinsWeb.Models.User", "User")
-                        .WithMany("Predictions")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Game");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.PredictionsHistory", b =>
-                {
-                    b.HasOne("MartinsWeb.Models.Tournament", "Tournament")
-                        .WithMany()
-                        .HasForeignKey("TournamentId");
-
-                    b.Navigation("Tournament");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.PredictionsHistoryEntry", b =>
-                {
-                    b.HasOne("MartinsWeb.Models.PredictionsHistory", "History")
-                        .WithMany("Entries")
-                        .HasForeignKey("PredictionsHistoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MartinsWeb.Models.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId");
-
-                    b.Navigation("History");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.TeamPlayerEntry", b =>
-                {
-                    b.HasOne("MartinsWeb.Models.TeamEntry", "Team")
+                    b.HasOne("MartinsWeb.TableTennis.Models.TeamEntry", "Team")
                         .WithMany("Players")
                         .HasForeignKey("TeamEntryId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -937,25 +1131,15 @@ namespace MartinsWeb.Migrations
                     b.Navigation("Team");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TournamentGroup", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TournamentPlayerTT", b =>
                 {
-                    b.HasOne("MartinsWeb.Models.Tournament", "Tournament")
-                        .WithMany("Groups")
-                        .HasForeignKey("TournamentId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Tournament");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.TournamentPlayerTT", b =>
-                {
-                    b.HasOne("MartinsWeb.Models.PlayerTT", "Player")
+                    b.HasOne("MartinsWeb.TableTennis.Models.PlayerTT", "Player")
                         .WithMany()
                         .HasForeignKey("PlayerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("MartinsWeb.Models.TournamentTT", "Tournament")
+                    b.HasOne("MartinsWeb.TableTennis.Models.TournamentTT", "Tournament")
                         .WithMany("Participants")
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -966,9 +1150,9 @@ namespace MartinsWeb.Migrations
                     b.Navigation("Tournament");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TournamentTT", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TournamentTT", b =>
                 {
-                    b.HasOne("MartinsWeb.Models.TournamentSeason", "TournamentSeason")
+                    b.HasOne("MartinsWeb.TableTennis.Models.TournamentSeason", "TournamentSeason")
                         .WithMany("Tournaments")
                         .HasForeignKey("TournamentSeasonId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -976,95 +1160,70 @@ namespace MartinsWeb.Migrations
                     b.Navigation("TournamentSeason");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.UserGroup", b =>
-                {
-                    b.HasOne("MartinsWeb.Models.Tournament", "Tournament")
-                        .WithMany()
-                        .HasForeignKey("TournamentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Tournament");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.UserGroupMember", b =>
-                {
-                    b.HasOne("MartinsWeb.Models.UserGroup", "UserGroup")
-                        .WithMany("Members")
-                        .HasForeignKey("UserGroupId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MartinsWeb.Models.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-
-                    b.Navigation("UserGroup");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.Country", b =>
-                {
-                    b.Navigation("Rankings");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.Game", b =>
+            modelBuilder.Entity("MartinsWeb.Common.Models.User", b =>
                 {
                     b.Navigation("Predictions");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.GameTT", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.Country", b =>
                 {
-                    b.Navigation("Sets");
+                    b.Navigation("Rankings");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.PredictionsHistory", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.Game", b =>
+                {
+                    b.Navigation("Predictions");
+                });
+
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.PredictionsHistory", b =>
                 {
                     b.Navigation("Entries");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TeamEntry", b =>
-                {
-                    b.Navigation("Players");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.Tournament", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.Tournament", b =>
                 {
                     b.Navigation("Games");
 
                     b.Navigation("Groups");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TournamentGroup", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.TournamentGroup", b =>
                 {
                     b.Navigation("Games");
 
                     b.Navigation("Teams");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TournamentSeason", b =>
+            modelBuilder.Entity("MartinsWeb.PredictionGames.Models.UserGroup", b =>
+                {
+                    b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("MartinsWeb.SecretSanta.Models.SecretSantaDraw", b =>
+                {
+                    b.Navigation("Pairings");
+                });
+
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.GameTT", b =>
+                {
+                    b.Navigation("Sets");
+                });
+
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TeamEntry", b =>
+                {
+                    b.Navigation("Players");
+                });
+
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TournamentSeason", b =>
                 {
                     b.Navigation("Tournaments");
                 });
 
-            modelBuilder.Entity("MartinsWeb.Models.TournamentTT", b =>
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.TournamentTT", b =>
                 {
                     b.Navigation("Games");
 
                     b.Navigation("Participants");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.User", b =>
-                {
-                    b.Navigation("Predictions");
-                });
-
-            modelBuilder.Entity("MartinsWeb.Models.UserGroup", b =>
-                {
-                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }

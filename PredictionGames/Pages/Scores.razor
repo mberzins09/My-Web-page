@@ -1,0 +1,328 @@
+@page "/prognozes/{Slug}/scores"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Components.Authorization
+@inject GameService GameService
+@inject UserContextService UserContext
+@inject AuthenticationStateProvider AuthStateProvider
+
+<h3>@tournament?.Icon Scores — @(tournament?.Name ?? "...")</h3>
+
+@if (tournament == null)
+{
+    <p class="text-danger">Tournament not found.</p>
+}
+else if (matches == null)
+{
+    <p>Loading...</p>
+}
+else if (!matches.Any())
+{
+    <p>No matches added yet.</p>
+}
+else
+{
+    <div class="mb-3 d-flex flex-wrap gap-2">
+        <button class="btn btn-sm @(selectedStage == null ? "btn-primary" : "btn-outline-primary")"
+                @onclick="() => selectedStage = null">
+            All
+        </button>
+        @foreach (var stage in stages)
+        {
+            <button class="btn btn-sm @(selectedStage == stage ? "btn-primary" : "btn-outline-primary")"
+                    @onclick="() => selectedStage = stage">
+                @stage
+            </button>
+        }
+    </div>
+
+    @if (currentUserGroups.Count > 1)
+    {
+        <div class="mb-3 d-flex flex-wrap gap-2">
+            @foreach (var g in currentUserGroups)
+            {
+                <button class="btn btn-sm @(currentUserGroup?.Id == g.Id ? "btn-primary" : "btn-outline-primary")"
+                        @onclick="() => { currentUserGroup = g; }">
+                    @g.Name (@(g.PointsCalculationType ?? tournament!.PointsCalculationType))
+                </button>
+            }
+        </div>
+    }
+
+    @if (!filteredGames.Any())
+    {
+        <p>No games in this stage yet.</p>
+    }
+    else
+    {
+        <div class="pred-grid">
+            @foreach (var match in filteredGames)
+            {
+                var resolvedCalcType = PredictionHelper.ResolveCalcType(currentUserGroup, tournament!);
+                var canOT = PredictionHelper.CanHaveOT(match, resolvedCalcType,
+                                scoreInputs[match.Id].Home - scoreInputs[match.Id].Away);
+
+                <div class="tt-card pred-card-v2" @key="match.Id">
+
+                    @* ── Row 1: date · stage ──────────────────────────── *@
+                    <div class="pcv2-row1">
+                        <span class="pcv2-date">@match.GameDate.ToString("dd/MM HH:mm")</span>
+                        <span class="pcv2-stage">@match.Stage</span>
+                    </div>
+
+                    @* ── Row 2: teams (home over away) left · score + ▼ right ─ *@
+                    <div class="pcv2-row2">
+                        <div class="pcv2-teams-2row" style="min-width:0; flex:1 1 auto; max-width:100%">
+                            @{ var (homeName, homeRank) = PredictionHelper.SplitTeamText(match.HomeTeam); }
+                            <div class="pcv2-team-line" title="@match.HomeTeam">
+                                <span class="pcv2-team-name">@homeName</span>
+                                @if (homeRank.Length > 0) { <span class="pcv2-team-rank">@homeRank</span> }
+                            </div>
+                            @{ var (awayName, awayRank) = PredictionHelper.SplitTeamText(match.AwayTeam); }
+                            <div class="pcv2-team-line" title="@match.AwayTeam">
+                                <span class="pcv2-team-name">@awayName</span>
+                                @if (awayRank.Length > 0) { <span class="pcv2-team-rank">@awayRank</span> }
+                            </div>
+                        </div>
+                        <div class="pcv2-score-wrap">
+                            <span class="pcv2-score">
+                                @if (match.HomeScore != null)
+                                {
+                                    <strong>@match.HomeScore:@match.AwayScore@(match.IsOvertime ? " OT" : "")</strong>
+                                }
+                                else
+                                {
+                                    <span class="text-white-50">TBD</span>
+                                }
+                            </span>
+                            @if (match.GameDate < PredictionHelper.LatviaTime && allUserPredictions.Any())
+                            {
+                                <button class="btn btn-link btn-sm pcv2-expand-btn"
+                                        title="Show predictions"
+                                        @onclick="() => TogglePredictions(match.Id)">
+                                    @(expandedGameIds.Contains(match.Id) ? "▲" : "▼")
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    @* ── Row 3: admin input fields left-aligned ───────── *@
+                    <AuthorizeView Roles="Admin">
+                        <div class="pcv2-row3">
+                            <div class="pcv2-inputs">
+                                <input class="form-control pred-score-input" type="number" min="0" max="20"
+                                       value="@scoreInputs[match.Id].Home"
+                                       @onchange="async e => {
+                                           scoreInputs[match.Id].Home = PredictionHelper.ParseScore(e);
+                                           if (!PredictionHelper.CanHaveOT(match, resolvedCalcType,
+                                                   scoreInputs[match.Id].Home - scoreInputs[match.Id].Away))
+                                               scoreInputs[match.Id].IsOvertime = false;
+                                           await AutoSaveScore(match.Id);
+                                       }
+                                       " />
+                                <span class="pred-colon">:</span>
+                                <input class="form-control pred-score-input" type="number" min="0" max="20"
+                                       value="@scoreInputs[match.Id].Away"
+                                       @onchange="async e => {
+                                           scoreInputs[match.Id].Away = PredictionHelper.ParseScore(e);
+                                           if (!PredictionHelper.CanHaveOT(match, resolvedCalcType,
+                                                   scoreInputs[match.Id].Home - scoreInputs[match.Id].Away))
+                                               scoreInputs[match.Id].IsOvertime = false;
+                                           await AutoSaveScore(match.Id);
+                                       }
+                                       " />
+                                @if (canOT)
+                                {
+                                    <div class="form-check form-check-inline ms-1 mb-0">
+                                        <input class="form-check-input" type="checkbox" id="ot_@(match.Id)"
+                                               checked="@scoreInputs[match.Id].IsOvertime"
+                                               @onchange="async e => {
+                                                   scoreInputs[match.Id].IsOvertime = (bool)(e.Value ?? false);
+                                                   await AutoSaveScore(match.Id);
+                                               }
+                                               " />
+                                        <label class="form-check-label small" for="ot_@(match.Id)">OT</label>
+                                    </div>
+                                }
+                                @if (justSaved.Contains(match.Id))
+                                {
+                                    <span class="text-success ms-1">✓</span>
+                                }
+                                else if (match.HomeScore == null)
+                                {
+                                    <button class="btn btn-sm btn-outline-success ms-1 p-0 px-1"
+                                            style="font-size:.8rem; line-height:1.4"
+                                            @onclick="async () => await AutoSaveScore(match.Id)">
+                                        💾
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </AuthorizeView>
+
+                    @* ── Expanded predictions ─────────────────────────── *@
+                    @if (expandedGameIds.Contains(match.Id))
+                    {
+                        <div class="pred-expand">
+                            @{
+                                var gamePreds = allUserPredictions
+                                    .Where(up =>
+                                        up.pred != null &&
+                                        up.pred.GameId == match.Id &&
+                                        (currentUserGroup == null ||
+                                         currentUserGroup.Members.Any(m => m.UserId == up.user.Id)))
+                                    .ToList();
+                            }
+                            @if (!gamePreds.Any())
+                            {
+                                <span class="text-white" style="font-size:.8rem">No predictions yet.</span>
+                            }
+                            else
+                            {
+                                <div style="font-size:.8rem; color:#ccc; margin-bottom:4px;">
+                                    @PredictionDistribution(gamePreds, match)
+                                </div>
+                                <div style="font-size:.8rem; color:#aaa; margin-bottom:6px;">
+                                    @MostPopular(gamePreds, match)
+                                </div>
+                                @foreach (var (user, pred, group) in gamePreds)
+                                {
+                                    var effectiveGroup = (currentUserGroup != null &&
+                                                  currentUserGroup.Members.Any(m => m.UserId == user.Id))
+                                                 ? currentUserGroup : group;
+                                    var pts = match.HomeScore != null ? CalcPoints(pred!, match, effectiveGroup) : (int?)null;
+
+                                    <div class="pred-expand-row">
+                                        <span class="pred-expand-name">@user.Username</span>
+                                        <span class="pred-expand-score">
+                                            @pred!.PredictedHomeScore:@pred.PredictedAwayScore@(pred.PredictedIsOvertime ? " OT" : "")
+                                        </span>
+                                        @if (pts != null)
+                                        {
+                                            <span class="badge @PointsBadgeClass(pts.Value)">@pts</span>
+                                        }
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    Tournament? tournament;
+    List<Game>? matches;
+    Dictionary<int, ScoreInput> scoreInputs = new();
+    HashSet<int> justSaved = new();
+    HashSet<int> expandedGameIds = new();
+    string? selectedStage;
+    UserGroup? currentUserGroup;
+    List<UserGroup> currentUserGroups = new();
+    List<UserGroup> allTournamentGroups = new();
+
+    List<(User user, Prediction? pred, UserGroup? group)> allUserPredictions = new();
+
+    List<string> stages => matches?
+        .Select(g => g.Stage).Where(s => !string.IsNullOrEmpty(s))
+        .Distinct().OrderBy(StageOrder).ToList() ?? new();
+
+    List<Game> filteredGames => PredictionHelper.FilteredGames(matches, selectedStage);
+    int StageOrder(string stage) => PredictionHelper.StageOrder(stage);
+
+    protected override async Task OnInitializedAsync()
+    {
+        tournament = await GameService.GetTournamentBySlugAsync(Slug);
+        if (tournament == null) return;
+
+        allTournamentGroups = await GameService.GetUserGroupsByTournamentAsync(tournament.Id);
+
+        matches = await GameService.GetMatchesByTournamentAsync(tournament.Id);
+        foreach (var m in matches)
+            scoreInputs[m.Id] = new ScoreInput
+            {
+                Home = m.HomeScore ?? 0,
+                Away = m.AwayScore ?? 0,
+                IsOvertime = m.IsOvertime
+            };
+
+        var currentUserId = await UserContext.GetUserIdAsync();
+        if (currentUserId != null)
+        {
+            currentUserGroups = await GameService.GetUserGroupsForUserAsync(currentUserId.Value, tournament.Id);
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            if (authState.User.IsInRole("Admin") && allTournamentGroups.Any())
+                currentUserGroups = allTournamentGroups;
+
+            currentUserGroup = currentUserGroups.FirstOrDefault();
+
+            var groupMates = await GameService.GetGroupMatesAsync(currentUserId.Value, tournament.Id);
+            foreach (var user in groupMates)
+            {
+                var userGroup = user.Id == currentUserId.Value
+                    ? currentUserGroups.FirstOrDefault()
+                    : allTournamentGroups.FirstOrDefault(g =>
+                        g.Members.Any(m => m.UserId == user.Id) &&
+                        g.Members.Any(m => m.UserId == currentUserId.Value));
+
+                var preds = await GameService.GetUserPredictionsByTournamentAsync(user.Id, tournament.Id);
+                foreach (var m in matches)
+                {
+                    var pred = preds.FirstOrDefault(p => p.GameId == m.Id);
+                    allUserPredictions.Add((user, pred, userGroup));
+                }
+            }
+        }
+    }
+
+    int CalcPoints(Prediction p, Game g, UserGroup? userGroup = null)
+    {
+        if (g.HomeScore == null || g.AwayScore == null) return 0;
+        var calcType = PredictionHelper.ResolveCalcType(userGroup, tournament!);
+        return PointsCalculator.Calculate(
+            p.PredictedHomeScore, p.PredictedAwayScore, p.PredictedIsOvertime,
+            g.HomeScore.Value, g.AwayScore.Value, g.IsOvertime,
+            g.Stage, calcType);
+    }
+
+    string PointsBadgeClass(int pts) =>
+        PredictionHelper.PointsBadgeClass(pts, PredictionHelper.ResolveCalcType(currentUserGroup, tournament!));
+
+    void TogglePredictions(int gameId)
+    {
+        if (!expandedGameIds.Remove(gameId)) expandedGameIds.Add(gameId);
+    }
+
+    string PredictionDistribution(List<(User user, Prediction? pred, UserGroup? userGroup)> preds, Game match) =>
+        PredictionHelper.PredictionDistribution(preds, match, tournament?.PointsCalculationType ?? "Football");
+
+    string MostPopular(List<(User user, Prediction? pred, UserGroup? userGroup)> preds, Game match) =>
+        PredictionHelper.MostPopular(preds, match, tournament?.PointsCalculationType ?? "Football");
+
+    async Task AutoSaveScore(int matchId)
+    {
+        var s = scoreInputs[matchId];
+        await GameService.UpdateScoreAsync(matchId, s.Home, s.Away, s.IsOvertime);
+
+        if (tournament != null)
+            matches = await GameService.GetMatchesByTournamentAsync(tournament.Id);
+
+        foreach (var m in matches!)
+            scoreInputs[m.Id] = new ScoreInput
+            {
+                Home = m.HomeScore ?? 0,
+                Away = m.AwayScore ?? 0,
+                IsOvertime = m.IsOvertime
+            };
+
+        justSaved.Add(matchId);
+        StateHasChanged();
+        await Task.Delay(1500);
+        justSaved.Remove(matchId);
+        StateHasChanged();
+    }
+}
