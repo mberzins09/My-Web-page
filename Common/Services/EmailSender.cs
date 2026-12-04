@@ -33,8 +33,7 @@ public class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSender
     {
         var o = options.Value;
         if (string.IsNullOrWhiteSpace(o.Username) || string.IsNullOrWhiteSpace(o.Password))
-            throw new InvalidOperationException(
-                "SMTP is not configured: set Smtp:Username and Smtp:Password (see appsettings.Secrets.example.json).");
+            throw new InvalidOperationException("SMTP is not configured: set Smtp:Username and Smtp:Password (see appsettings.Secrets.example.json).");
 
         using var client = new SmtpClient(o.Host, o.Port)
         {

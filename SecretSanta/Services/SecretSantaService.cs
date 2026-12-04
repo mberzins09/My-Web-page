@@ -14,12 +14,10 @@ public class SecretSantaService(
 {
     // ── Participants ──────────────────────────────────────────────────────────
 
-    public Task<List<SecretSantaParticipant>> GetParticipantsAsync() =>
-        db.SecretSantaParticipants.OrderBy(p => p.Name).ToListAsync();
+    public Task<List<SecretSantaParticipant>> GetParticipantsAsync() => db.SecretSantaParticipants.OrderBy(p => p.Name).ToListAsync();
 
     /// <summary>Creates (id == null) or updates a participant. Returns an error message, or null on success.</summary>
-    public async Task<string?> SaveParticipantAsync(
-        int? id, string name, string email, bool isActive, int? spouseId, int? lastYearGifteeId)
+    public async Task<string?> SaveParticipantAsync(int? id, string name, string email, bool isActive, int? spouseId, int? lastYearGifteeId)
     {
         name = name.Trim();
         email = email.Trim();

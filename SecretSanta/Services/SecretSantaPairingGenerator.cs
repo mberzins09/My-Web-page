@@ -9,30 +9,25 @@ namespace MartinsWeb.SecretSanta.Services;
 ///   2. if none are found that way, falls back to an exhaustive search, so it
 ///      returns null ONLY when no valid pairing exists at all.
 /// </summary>
-public class SecretSantaPairingGenerator
+/// <param name="random">Pass a seeded Random in tests for repeatable results.</param>
+/// <param name="maxRandomAttempts">Random tries before the exhaustive search (0 = search only).</param>
+public class SecretSantaPairingGenerator(Random random, int maxRandomAttempts = SecretSantaPairingGenerator.DefaultMaxRandomAttempts)
 {
     public const int DefaultMaxRandomAttempts = 10_000;
 
-    private readonly Random _random;
-    private readonly int _maxRandomAttempts;
+    private readonly Random _random = random;
+    private readonly int _maxRandomAttempts = maxRandomAttempts;
 
     public SecretSantaPairingGenerator() : this(Random.Shared) { }
 
-    /// <param name="random">Pass a seeded Random in tests for repeatable results.</param>
-    /// <param name="maxRandomAttempts">Random tries before the exhaustive search (0 = search only).</param>
-    public SecretSantaPairingGenerator(Random random, int maxRandomAttempts = DefaultMaxRandomAttempts)
-    {
-        _random = random;
-        _maxRandomAttempts = maxRandomAttempts;
-    }
-
     public static bool IsAllowed(
-        SecretSantaParticipant gifter, SecretSantaParticipant giftee,
+        SecretSantaParticipant gifter, SecretSantaParticipant receiver,
         bool spouseRestriction, bool lastYearRestriction)
     {
-        if (gifter.Id == giftee.Id) return false;
-        if (spouseRestriction && (gifter.SpouseId == giftee.Id || giftee.SpouseId == gifter.Id)) return false;
-        if (lastYearRestriction && gifter.LastYearGifteeId == giftee.Id) return false;
+        if (gifter.Id == receiver.Id) return false;
+        if (spouseRestriction && (gifter.SpouseId == receiver.Id || receiver.SpouseId == gifter.Id)) return false;
+        if (lastYearRestriction && gifter.LastYearGifteeId == receiver.Id) return false;
+
         return true;
     }
 
@@ -45,8 +40,7 @@ public class SecretSantaPairingGenerator
             throw new ArgumentException("Participant ids must be unique.", nameof(participants));
         if (participants.Count < 2) return null;
 
-        bool Allowed(SecretSantaParticipant g, SecretSantaParticipant r) =>
-            IsAllowed(g, r, spouseRestriction, lastYearRestriction);
+        bool Allowed(SecretSantaParticipant gifter, SecretSantaParticipant receiver) => IsAllowed(gifter, receiver, spouseRestriction, lastYearRestriction);
 
         // 1) Random permutations: uniform over all valid pairings.
         var giftees = participants.ToArray();
@@ -64,9 +58,7 @@ public class SecretSantaPairingGenerator
         // 2) Heavily restricted lists: exhaustive search (candidates shuffled to stay random).
         var assigned = new SecretSantaParticipant[participants.Count];
         var used = new HashSet<int>();
-        return Search(0)
-            ? participants.Select((g, i) => new SecretSantaMatch(g, assigned[i])).ToList()
-            : null;
+        return Search(0) ? participants.Select((g, i) => new SecretSantaMatch(g, assigned[i])).ToList() : null;
 
         bool Search(int index)
         {
@@ -81,6 +73,7 @@ public class SecretSantaPairingGenerator
                 if (Search(index + 1)) return true;
                 used.Remove(giftee.Id);
             }
+
             return false;
         }
     }
