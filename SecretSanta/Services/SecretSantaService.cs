@@ -14,7 +14,12 @@ public class SecretSantaService(
 {
     // ── Participants ──────────────────────────────────────────────────────────
 
-    public Task<List<SecretSantaParticipant>> GetParticipantsAsync() => db.SecretSantaParticipants.OrderBy(p => p.Name).ToListAsync();
+    /// <summary>
+    /// Detached copies (no tracking), so the page can bind its inputs straight to them
+    /// without half-typed values leaking into the DbContext before Save validates them.
+    /// </summary>
+    public Task<List<SecretSantaParticipant>> GetParticipantsAsync() =>
+        db.SecretSantaParticipants.AsNoTracking().OrderBy(p => p.Name).ToListAsync();
 
     /// <summary>Creates (id == null) or updates a participant. Returns an error message, or null on success.</summary>
     public async Task<string?> SaveParticipantAsync(int? id, string name, string email, bool isActive, int? spouseId, int? lastYearGifteeId)
