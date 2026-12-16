@@ -146,6 +146,9 @@ namespace MartinsWeb.TableTennis.Models
         public TtPlayerShort? player2       { get; set; }
         public string?        player1_score { get; set; }
         public string?        player2_score { get; set; }
+        public string?        status        { get; set; }
+        public string?        started_at    { get; set; }
+        public string?        ended_at      { get; set; }
         public List<TtGroupGame>? games     { get; set; }
     }
 

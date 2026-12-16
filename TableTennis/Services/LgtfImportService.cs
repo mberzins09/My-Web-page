@@ -879,8 +879,12 @@ namespace MartinsWeb.TableTennis.Services
         /// A tournament has several stages ("nets"), e.g. groups → single elimination → groups.
         /// When two players meet in one group stage and are in the same group again in a LATER group
         /// stage, they do not play again - the API shows the earlier result again in the new group.
-        /// That copy must not be stored a second time. Elimination games are always real games,
-        /// so meeting again in an elimination stage (or in a group after one) is stored as a new game.
+        /// That copy must not be stored a second time.
+        ///
+        /// Rule (same as the RankingApp CarriedOverGames): a group game is a carried-over copy when the
+        /// same pair already has a group game in an EARLIER stage with the same result, and the copy itself
+        /// was not played (no started_at / ended_at). Elimination games are always real games.
+        /// Walkovers ("W":"0" or status "walkover") are never stored.
         /// </summary>
         private static List<TtGroupGame> CollectGames(TtEventResultResponse ev, out int carriedOver)
         {
@@ -888,8 +892,8 @@ namespace MartinsWeb.TableTennis.Services
             var games = new List<TtGroupGame>();
             if (ev.nets == null) return games;
 
-            // How many games each pair has already played in earlier GROUP stages.
-            var playedInGroups = new Dictionary<(int, int), int>();
+            // Group games of earlier stages (originals and copies - a copy has the same result anyway)
+            var earlierGroupGames = new List<TtGroupGame>();
 
             // Standard: singles at top level of groups / elimination trees (stage by stage)
             foreach (var net in ev.nets.OrderBy(n => n.order))
@@ -902,22 +906,18 @@ namespace MartinsWeb.TableTennis.Services
                         TryAdd(stageGames, g);
                     }
 
-                    // Allowance = games these pairs already played in earlier group stages.
-                    var carriedAllowance = new Dictionary<(int, int), int>(playedInGroups);
-
                     foreach (var g in stageGames)
                     {
-                        var key = PairKey(g);
-                        if (carriedAllowance.TryGetValue(key, out int left) && left > 0)
+                        if (!HasTime(g) && earlierGroupGames.Any(o => SamePairAndResult(o, g)))
                         {
-                            carriedAllowance[key] = left - 1;
                             carriedOver++;
                             continue;   // same game, shown again in this group
                         }
 
                         games.Add(g);
-                        playedInGroups[key] = playedInGroups.GetValueOrDefault(key) + 1;
                     }
+
+                    earlierGroupGames.AddRange(stageGames);
                 }
 
                 foreach (var g in net.elimination_trees?.SelectMany(t => t.rounds ?? []).SelectMany(r => r.games ?? []) ?? [])
@@ -961,26 +961,33 @@ namespace MartinsWeb.TableTennis.Services
             return games;
         }
 
-        private static (int, int) PairKey(TtGroupGame g)
-        {
-            int a = g.player1!.id, b = g.player2!.id;
-            return a < b ? (a, b) : (b, a);
-        }
+        private static bool HasTime(TtGroupGame g) =>
+            !string.IsNullOrEmpty(g.started_at) || !string.IsNullOrEmpty(g.ended_at);
+
+        private static bool SamePairAndResult(TtGroupGame a, TtGroupGame b) =>
+            (a.player1!.id == b.player1!.id && a.player2!.id == b.player2!.id &&
+             a.player1_score == b.player1_score && a.player2_score == b.player2_score) ||
+            (a.player1!.id == b.player2!.id && a.player2!.id == b.player1!.id &&
+             a.player1_score == b.player2_score && a.player2_score == b.player1_score);
 
         private static void TryAdd(List<TtGroupGame> list, TtGroupGame g)
         {
             if (g.game_type != "singles") return;
+            if (g.status == "walkover") return;
             if (g.player1 == null || g.player2 == null) return;
-            if (!int.TryParse(g.player1_score, out var s1)) return;
+            if (!int.TryParse(g.player1_score, out var s1)) return;   // also "W":"0" walkovers
             if (!int.TryParse(g.player2_score, out var s2)) return;
             list.Add(new TtGroupGame
             {
                 id = g.id,
                 game_type = g.game_type,
+                status = g.status,
                 player1 = g.player1,
                 player2 = g.player2,
                 player1_score = s1.ToString(),
-                player2_score = s2.ToString()
+                player2_score = s2.ToString(),
+                started_at = g.started_at,
+                ended_at = g.ended_at
             });
         }
 
