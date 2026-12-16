@@ -4,8 +4,9 @@
 @attribute [Authorize(Roles = "Admin")]
 @inject LgtfAdminService AdminSvc
 @inject ForeignPointsService ForeignSvc
-@inject LgtfImportService ImportSvc
 @inject AltRankingService AltRankingSvc
+@inject LgtfImportService Importer
+@inject LgtfRankingService Ranking
 @inject NavigationManager Nav
 
 <PageTitle>Admin — Tournaments</PageTitle>
@@ -17,78 +18,141 @@
     </ol>
 </nav>
 
-<h4>🛠 Tournament Admin</h4>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="mb-0">🛠 Tournament Admin</h4>
 
-@* ── Alternative ranking (RankingEngine2, Elo-style) ─────────────────────── *@
-<div class="border rounded p-3 mb-3" style="background:rgba(25,135,84,.06)">
-    <div class="d-flex flex-wrap align-items-center gap-3">
-        <button class="btn btn-success btn-sm" disabled="@_altBusy" @onclick="RunAltRankingAsync">
-            📈 Full rebuild of alternative ranking
+    @* ── Maintenance tools (compact; explanations on hover) ── *@
+    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+        @* Import (also runs automatically every Tuesday 01:00) *@
+        <div class="input-group input-group-sm" style="width:auto">
+            <select class="form-select" style="width:auto" disabled="@Importer.IsRunning"
+                    title="Import mode: singles &amp; non-season team events, or team season events"
+                    value="@(_importSeasonMode ? "season" : "singles")"
+                    @onchange="OnImportModeChange">
+                <option value="singles">Singles &amp; Teams</option>
+                <option value="season">Season Teams</option>
+            </select>
+            @if (_importSeasonMode)
+            {
+                <input type="date" class="form-control" style="width:135px"
+                       title="Import season team events from this date"
+                       value="@_seasonFromDate.ToString("yyyy-MM-dd")" @onchange="OnSeasonDateChange"
+                       disabled="@Importer.IsRunning" />
+            }
+            <button class="btn btn-outline-warning" @onclick="RunImport" disabled="@Importer.IsRunning"
+                    title="@ImportTooltip">
+                @if (Importer.IsRunning) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                ⬇️ Import
+            </button>
+        </div>
+
+        @* Recalculate month *@
+        <div class="input-group input-group-sm" style="width:auto">
+            <select class="form-select" style="width:auto" @bind="_recalcYear" title="Year to recalculate">
+                @for (int y = DateTime.Today.Year; y >= DateTime.Today.Year - 3; y--)
+                {
+                    <option value="@y">@y</option>
+                }
+            </select>
+            <select class="form-select" style="width:auto" @bind="_recalcMonth" title="Month to recalculate">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    <option value="@m">@System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedMonthName(m)</option>
+                }
+            </select>
+            <button class="btn btn-outline-secondary" @onclick="RunRecalculateMonth" disabled="@Ranking.IsRecalculating"
+                    title="Recalculate PlayerDB rankings for the selected month (imports already recalculate the affected months automatically).">
+                @if (Ranking.IsRecalculating) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                🔄 Recalculate
+            </button>
+        </div>
+
+        <button class="btn btn-outline-success btn-sm" disabled="@_altBusy" @onclick="RunAltRankingAsync"
+                title="Full rebuild of the alternative ranking: wipes the saved state and replays the entire competition history from scratch. Needed for first-time setup, or after a historical competition gets imported out of order. Normal imports only process new competitions automatically and don't need this.">
+            @if (_altBusy) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            📈 Full rebuild
         </button>
-        @if (_altBusy)
-        {
-            <span class="spinner-border spinner-border-sm text-success"></span>
-        }
-        <span class="text-muted small">
-            Wipes the saved state and replays the entire competition history from scratch - needed for first-time setup,
-            or after a historical competition gets imported out of order. Normal imports only process new competitions
-            automatically and don't need this.
-        </span>
+
+        <div class="input-group input-group-sm" style="width:auto">
+            <input type="text" class="form-control" style="width:80px"
+                   placeholder="yyyy-MM" maxlength="7" title="rankings1 month (yyyy-MM)"
+                   value="@_fpMonth" @onchange="e => _fpMonth = e.Value?.ToString() ?? _fpMonth"
+                   disabled="@_fpBusy" />
+            <label class="input-group-text gap-1" title="Preview only - calculate and show the result without saving">
+                <input class="form-check-input mt-0" type="checkbox" @bind="_fpPreview" disabled="@_fpBusy" />
+                Preview
+            </label>
+            <button class="btn btn-outline-primary" disabled="@_fpBusy" @onclick="RunForeignPointsAsync"
+                    title="Compares players with a gender in PlayerDB and in rankings1, derives a coefficient per points range, and converts the rankings1 points of players without gender into Latvian-scale points. The result counts as their points at the start of that month; after saving, the month is recalculated so games played since then are applied.">
+                @if (_fpBusy) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                🌍 Give foreigns points
+            </button>
+        </div>
     </div>
-    @if (_altLog.Count > 0)
-    {
+</div>
+
+@* ── Import output ── *@
+@if (_importLog.Count > 0)
+{
+    <div class="border rounded p-2 mb-3" style="background:rgba(255,193,7,.06)">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-semibold">Import log</span>
+            <button class="btn btn-outline-secondary btn-sm py-0" @onclick="() => _importLog.Clear()">Clear</button>
+        </div>
+        <div class="border rounded p-2"
+             style="max-height:220px;overflow-y:auto;font-size:.78rem;font-family:monospace;background:rgba(0,0,0,.05)">
+            @foreach (var line in _importLog) { <div>@line</div> }
+        </div>
+    </div>
+}
+
+@* ── Recalculate output ── *@
+@if (_recalcLog.Count > 0)
+{
+    <div class="border rounded p-2 mb-3" style="background:rgba(108,117,125,.06)">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-semibold">Recalculation log</span>
+            <button class="btn btn-outline-secondary btn-sm py-0" @onclick="() => _recalcLog.Clear()">Clear</button>
+        </div>
+        <div class="border rounded p-2"
+             style="max-height:220px;overflow-y:auto;font-size:.78rem;font-family:monospace;background:rgba(0,0,0,.05)">
+            @foreach (var line in _recalcLog) { <div>@line</div> }
+        </div>
+    </div>
+}
+
+@* ── Full rebuild output ── *@
+@if (_altLog.Count > 0 || _altError != null)
+{
+    <div class="border rounded p-2 mb-3" style="background:rgba(25,135,84,.06)">
         @if (_altLogCount > _altLog.Count)
         {
             <div class="text-muted" style="font-size:.72rem">Showing the most recent @_altLog.Count of @_altLogCount line(s)...</div>
         }
-        <div class="border rounded p-2 mt-1"
-             style="max-height:280px;overflow-y:auto;font-size:.78rem;font-family:monospace;white-space:pre-wrap;background:rgba(0,0,0,.05)">
-            @foreach (var line in _altLog) { <div>@line</div> }
-        </div>
-    }
-    @if (_altError != null)
-    {
-        <div class="alert alert-danger mt-2 mb-0">@_altError</div>
-    }
-</div>
-
-@* ── Foreign players: points from rankings1 ────────────────────────────── *@
-<div class="border rounded p-3 mb-3" style="background:rgba(13,110,253,.06)">
-    <div class="d-flex flex-wrap align-items-center gap-3">
-        <div>
-            <label class="form-label mb-1 small">rankings1 month</label>
-            <input type="text" class="form-control form-control-sm" style="width:110px"
-                   placeholder="yyyy-MM" maxlength="7"
-                   value="@_fpMonth" @onchange="e => _fpMonth = e.Value?.ToString() ?? _fpMonth"
-                   disabled="@_fpBusy" />
-        </div>
-        <div class="form-check mb-0 align-self-end pb-1">
-            <input class="form-check-input" type="checkbox" id="fpPreview" @bind="_fpPreview" disabled="@_fpBusy" />
-            <label class="form-check-label small" for="fpPreview">Preview only (don't save)</label>
-        </div>
-        <button class="btn btn-primary btn-sm align-self-end" disabled="@_fpBusy" @onclick="RunForeignPointsAsync">
-            🌍 Give foreigns points
-        </button>
-        @if (_fpBusy)
+        @if (_altLog.Count > 0)
         {
-            <span class="spinner-border spinner-border-sm text-primary align-self-end mb-1"></span>
+            <div class="border rounded p-2"
+                 style="max-height:280px;overflow-y:auto;font-size:.78rem;font-family:monospace;white-space:pre-wrap;background:rgba(0,0,0,.05)">
+                @foreach (var line in _altLog) { <div>@line</div> }
+            </div>
+        }
+        @if (_altError != null)
+        {
+            <div class="alert alert-danger mt-2 mb-0">@_altError</div>
         }
     </div>
-    <div class="text-muted small mt-2">
-        Compares players with a gender in PlayerDB and in rankings1, derives a coefficient per points range,
-        and converts the rankings1 points of players without gender into Latvian-scale points.
-        The result counts as their points at the start of that month; after saving, the month is
-        recalculated so games played since then are applied.
-    </div>
+}
 
-    @if (_fpError != null)
-    {
-        <div class="alert alert-danger mt-3 mb-0">@_fpError</div>
-    }
+@* ── Foreign points output ── *@
+@if (_fpError != null)
+{
+    <div class="alert alert-danger mb-3">@_fpError</div>
+}
 
-    @if (_fpResult != null)
-    {
-        <div class="alert @(_fpResult.Applied ? "alert-success" : "alert-info") mt-3 mb-2 small">
+@if (_fpResult != null)
+{
+    <div class="border rounded p-3 mb-3" style="background:rgba(13,110,253,.06)">
+        <div class="alert @(_fpResult.Applied ? "alert-success" : "alert-info") mb-2 small">
             <div>
                 <strong>@(_fpResult.Applied ? "✅ Saved." : "Preview - nothing saved.")</strong>
                 Month @_fpResult.Month:
@@ -155,107 +219,8 @@
                 </table>
             </div>
         </div>
-    }
-</div>
-
-@* ── Re-import API tournaments ──────────────────────────────────────────── *@
-<div class="border rounded p-3 mb-3" style="background:rgba(255,193,7,.08)">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        @if (!_extConfirm)
-        {
-            <button class="btn btn-outline-warning btn-sm" disabled="@_extBusy"
-                    @onclick="() => _extConfirm = true">
-                ♻️ Delete API tournaments &amp; re-import
-            </button>
-            <span class="text-muted small">
-                Deletes all singles tournaments that came from the API, with their games, and imports them again
-                (carried-over group games are stored only once). A backup copy is created first.
-            </span>
-        }
-        else
-        {
-            <span class="small fw-semibold">Delete all API singles tournaments and re-import them? This can take several minutes.</span>
-            <button class="btn btn-warning btn-sm" @onclick="RunReimportAsync">Yes, delete &amp; re-import</button>
-            <button class="btn btn-outline-secondary btn-sm" @onclick="() => _extConfirm = false">Cancel</button>
-        }
-
-        @if (_extBusy)
-        {
-            <span class="spinner-border spinner-border-sm text-warning"></span>
-            <span class="small text-muted">Working…</span>
-        }
     </div>
-
-    @if (_extError != null)
-    {
-        <div class="alert alert-danger mt-3 mb-0">@_extError</div>
-    }
-
-    @if (_extResult != null)
-    {
-        <div class="alert alert-info mt-3 mb-2 small">
-            <div>
-                Deleted <strong>@_extResult.CompetitionsDeleted</strong> tournament(s) and <strong>@_extResult.GamesDeleted</strong> game(s).
-                @if (_extResult.ImportFromDate != null) { <span> Re-import starts from <strong>@_extResult.ImportFromDate</strong>.</span> }
-            </div>
-            <div class="text-break">Backup: <code>@_extResult.BackupFile</code></div>
-        </div>
-    }
-
-    @if (_extLog.Count > 0)
-    {
-        <div class="border rounded p-2"
-             style="max-height:260px;overflow-y:auto;font-size:.78rem;font-family:monospace;white-space:pre-wrap;background:rgba(0,0,0,.05)">
-            @foreach (var line in _extLog) { <div>@line</div> }
-        </div>
-    }
-</div>
-
-@* ── Database clean-up ─────────────────────────────────────────────────── *@
-<div class="border rounded p-3 mb-4" style="background:rgba(220,53,69,.06)">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        @if (!_confirmClean)
-        {
-            <button class="btn btn-outline-danger btn-sm" disabled="@_cleaning"
-                    @onclick="() => _confirmClean = true">
-                🧹 Clean database
-            </button>
-            <span class="text-muted small">
-                Removes duplicate players (same key name) and deletes the old <code>players</code> table.
-                A backup copy of the database is created first.
-            </span>
-        }
-        else
-        {
-            <span class="small fw-semibold">Clean the database now? This changes lgtf.sqlite (a backup file is created first).</span>
-            <button class="btn btn-danger btn-sm" @onclick="RunCleanAsync">Yes, clean</button>
-            <button class="btn btn-outline-secondary btn-sm" @onclick="() => _confirmClean = false">Cancel</button>
-        }
-
-        @if (_cleaning)
-        {
-            <span class="spinner-border spinner-border-sm text-danger"></span>
-            <span class="small text-muted">Working… this can take a little while.</span>
-        }
-    </div>
-
-    @if (_cleanError != null)
-    {
-        <div class="alert alert-danger mt-3 mb-0">@_cleanError</div>
-    }
-
-    @if (_cleanResult != null)
-    {
-        <div class="alert alert-success mt-3 mb-0 small">
-            <div><strong>✅ Database cleaned.</strong></div>
-            <div>Duplicate rows removed: <strong>@_cleanResult.DuplicatesRemoved</strong> (players affected: @_cleanResult.DuplicateGroups)</div>
-            <div>Game player-ids moved from a removed duplicate to the kept player: <strong>@_cleanResult.GamesRepointed</strong></div>
-            <div>Game player-ids re-pointed to the PlayerDB id by key name: <strong>@_cleanResult.GamesResynced</strong></div>
-            <div><code>players</code> table dropped: <strong>@(_cleanResult.PlayersTableDropped ? "yes" : "no")</strong> &nbsp;·&nbsp; file compacted: <strong>@(_cleanResult.Vacuumed ? "yes" : "no")</strong></div>
-            <div class="text-break">Backup: <code>@_cleanResult.BackupFile</code></div>
-        </div>
-    }
-</div>
+}
 
 <div class="d-flex align-items-end gap-3 mb-4 flex-wrap">
     <div>
@@ -360,16 +325,22 @@
     private string? _fpError = null;
     private ForeignPointsResult? _fpResult = null;
 
-    private bool _extConfirm = false;
-    private bool _extBusy = false;
-    private string? _extError = null;
-    private DeleteExternalResult? _extResult = null;
-    private readonly List<string> _extLog = new();
+    private bool      _importSeasonMode = false;
+    private DateTime  _seasonFromDate   = DateTime.Today.AddMonths(-6);
+    private readonly List<string> _importLog = new();
+    private DateTime? _singlesUpdated;
+    private DateTime? _teamsUpdated;
 
-    private bool _confirmClean = false;
-    private bool _cleaning = false;
-    private string? _cleanError = null;
-    private CleanDatabaseResult? _cleanResult = null;
+    private int _recalcYear  = DateTime.Today.Year;
+    private int _recalcMonth = DateTime.Today.Month;
+    private readonly List<string> _recalcLog = new();
+
+    private string ImportTooltip =>
+        (_importSeasonMode
+            ? "Import team season events from the selected date."
+            : "Import new singles and non-season team events.")
+        + " Runs automatically every Tuesday at 01:00 (both modes)."
+        + $" Singles updated till {_singlesUpdated?.ToString("dd MMM yyyy") ?? "—"}, team games till {_teamsUpdated?.ToString("dd MMM yyyy") ?? "—"}.";
 
     private record MonthItem(int Num, string Name);
     private static readonly List<MonthItem> _months = new()
@@ -384,6 +355,7 @@
     {
         _year  = DateTime.Today.Year;
         _month = DateTime.Today.Month;
+        (_singlesUpdated, _teamsUpdated) = await Importer.GetImportDatesAsync();
         await LoadAsync();
     }
 
@@ -464,54 +436,32 @@
         finally { _fpBusy = false; }
     }
 
-    private async Task RunReimportAsync()
+    private void OnImportModeChange(ChangeEventArgs e) => _importSeasonMode = e.Value?.ToString() == "season";
+
+    private void OnSeasonDateChange(ChangeEventArgs e)
     {
-        _extConfirm = false;
-        _extError   = null;
-        _extResult  = null;
-        _extLog.Clear();
-
-        if (ImportSvc.IsRunning)
-        {
-            _extError = "An import is already running - wait for it to finish first.";
-            return;
-        }
-
-        _extBusy = true;
-        StateHasChanged();
-        try
-        {
-            _extResult = await AdminSvc.DeleteExternalSinglesAsync();
-            StateHasChanged();
-
-            if (_extResult.CompetitionsDeleted > 0)
-            {
-                await ImportSvc.ImportSinglesAndTeamsAsync(LogExt);
-            }
-        }
-        catch (Exception ex) { _extError = ex.Message; }
-        finally { _extBusy = false; }
+        if (DateTime.TryParse(e.Value?.ToString(), out var d)) _seasonFromDate = d;
     }
 
-    private void LogExt(string message)
+    private async Task RunImport()
     {
-        _extLog.Add(message);
-        _ = InvokeAsync(StateHasChanged);
+        _importLog.Clear();
+        void Log(string msg) { _importLog.Add(msg); _ = InvokeAsync(StateHasChanged); }
+
+        if (_importSeasonMode) await Importer.ImportSeasonTeamsAsync(_seasonFromDate, Log);
+        else                   await Importer.ImportSinglesAndTeamsAsync(Log);
+
+        (_singlesUpdated, _teamsUpdated) = await Importer.GetImportDatesAsync();
     }
 
-    private async Task RunCleanAsync()
+    private async Task RunRecalculateMonth()
     {
-        _confirmClean = false;
-        _cleaning     = true;
-        _cleanError   = null;
-        _cleanResult  = null;
-        StateHasChanged();
-        try
+        _recalcLog.Clear();
+        await Ranking.RecalculateMonthAsync(_recalcYear, _recalcMonth, msg =>
         {
-            _cleanResult = await AdminSvc.CleanDatabaseAsync();
-        }
-        catch (Exception ex) { _cleanError = $"Clean failed - nothing was changed. {ex.Message}"; }
-        finally { _cleaning = false; }
+            _recalcLog.Add(msg);
+            _ = InvokeAsync(StateHasChanged);
+        });
     }
 
     private void GoToGames(int id) => Nav.NavigateTo("/lgtf-tt/admin/tournament/" + id + "/games");

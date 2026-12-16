@@ -1,0 +1,25 @@
+.mkb {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mkb-btn {
+    width: 30px;
+    height: 21px;
+    padding: 0;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 6px;
+    background: rgba(255,255,255,.06);
+    color: #8f969d;
+    font-size: .68rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.mkb-btn:hover:not(:disabled) { border-color: rgba(255,255,255,.45); color: #f1f3f5; }
+.mkb-btn:disabled { opacity: .3; }
+
+.mkb-friend { font-size: .85rem; }
+.mkb-friend.mkb-on { border-color: #3d8bfd; background: rgba(61,139,253,.22); color: #9ec5fe; }
+.mkb-me.mkb-on     { border-color: #ffc107; background: rgba(255,193,7,.22);  color: #ffda6a; }

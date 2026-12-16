@@ -2,116 +2,113 @@
 @rendermode InteractiveServer
 @inject AltRankingService AltRankingSvc
 @inject NavigationManager Nav
+@inject LgtfPlayerMarkService MarkSvc
+@inject AuthenticationStateProvider AuthProvider
 
-<h3>📈 Alternative Rankings</h3>
-<p class="text-muted" style="font-size:.85rem">
-    A separate Elo-style ranking, calculated independently from the official Latvia TT ranking above.
-    It never syncs against the official API - it only replays your own competition history.
-</p>
+<div class="rk-wrap">
 
-@* ── Filters ─────────────────────────────────────────────────────────────── *@
-<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-    <div>
-        <label class="form-label mb-1 small">Year</label>
-        <select class="form-select form-select-sm" style="width:100px" value="@selectedYear" @onchange="OnYearChanged">
-            @foreach (var y in availableYears)
-            {
-                <option value="@y">@y</option>
-            }
-        </select>
-    </div>
-    <div>
-        <label class="form-label mb-1 small">Month</label>
-        <select class="form-select form-select-sm" style="width:140px" value="@selectedMonth" @onchange="OnMonthChanged">
-            @foreach (var m in monthsForSelectedYear)
-            {
-                <option value="@m">@MonthName(m)</option>
-            }
-        </select>
-    </div>
-
-    <div class="btn-group" role="group" aria-label="Gender filter">
-        <button class="btn btn-sm @(selectedGender == "all" ? "btn-primary" : "btn-outline-primary")"
-                @onclick='() => SetGender("all")'>All</button>
-        <button class="btn btn-sm @(selectedGender == "male" ? "btn-primary" : "btn-outline-primary")"
-                @onclick='() => SetGender("male")'>♂ Male</button>
-        <button class="btn btn-sm @(selectedGender == "female" ? "btn-primary" : "btn-outline-primary")"
-                @onclick='() => SetGender("female")'>♀ Female</button>
-        <button class="btn btn-sm @(selectedGender == "foreigns" ? "btn-primary" : "btn-outline-primary")"
-                @onclick='() => SetGender("foreigns")'>♀♂ Foreigns</button>
-        <button class="btn btn-sm @(selectedGender == "alllatvians" ? "btn-primary" : "btn-outline-primary")"
-                @onclick='() => SetGender("alllatvians")'>🇱🇻 All Latvians</button>
-    </div>
-
-    <div class="form-check form-switch mb-0">
-        <input class="form-check-input" type="checkbox" role="switch" id="rank2ActiveToggle"
-               checked="@showInactive" @onchange="OnToggleActive" />
-        <label class="form-check-label" for="rank2ActiveToggle">Show inactive</label>
-    </div>
+<div class="rk-head">
+    <h3>Alternative Rankings</h3>
+    <p>
+        A separate Elo-style ranking, calculated independently from the official LGTF ranking.
+        It never syncs against the official API - it only replays the competition history.
+    </p>
 </div>
 
-<div class="mb-3" style="max-width:380px">
-    <input class="form-control" placeholder="Search by name or surname…"
-           value="@searchQuery" @oninput="OnSearch" />
+@* ── Filters ─────────────────────────────────────────────────────────────── *@
+<div class="rk-toolbar">
+    <div class="rk-toolbar-row">
+        <div class="d-flex align-items-center gap-1">
+            <select class="form-select form-select-sm" aria-label="Year" value="@selectedYear" @onchange="OnYearChanged">
+                @foreach (var y in availableYears)
+                {
+                    <option value="@y">@y</option>
+                }
+            </select>
+            <select class="form-select form-select-sm" aria-label="Month" value="@selectedMonth" @onchange="OnMonthChanged">
+                @foreach (var m in monthsForSelectedYear)
+                {
+                    <option value="@m">@MonthName(m)</option>
+                }
+            </select>
+        </div>
+
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="rank2ActiveToggle"
+                   checked="@showInactive" @onchange="OnToggleActive" />
+            <label class="form-check-label" for="rank2ActiveToggle">Show inactive</label>
+        </div>
+
+        @if (loggedIn)
+        {
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="rank2MineToggle"
+                       checked="@onlyMine" disabled="@(marks.IsEmpty && !onlyMine)" @onchange="OnToggleMine" />
+                <label class="form-check-label" for="rank2MineToggle"
+                       title="@(marks.IsEmpty ? "Mark players with ★ or Me first" : "Only the players you follow and yourself")">★ My players</label>
+            </div>
+        }
+    </div>
+
+    <div class="rk-toolbar-row">
+        <div class="rk-seg" role="group" aria-label="Gender filter">
+            <button class="@(selectedGender == "all"         ? "active" : "")" @onclick='() => SetGender("all")'>All</button>
+            <button class="@(selectedGender == "male"        ? "active" : "")" @onclick='() => SetGender("male")'>♂ Male</button>
+            <button class="@(selectedGender == "female"      ? "active" : "")" @onclick='() => SetGender("female")'>♀ Female</button>
+            <button class="@(selectedGender == "foreigns"    ? "active" : "")" @onclick='() => SetGender("foreigns")'>Foreigns</button>
+            <button class="@(selectedGender == "alllatvians" ? "active" : "")" @onclick='() => SetGender("alllatvians")'>🇱🇻 All Latvians</button>
+        </div>
+    </div>
+
+    <div class="rk-search">
+        <input class="form-control" placeholder="Search by name or surname…"
+               value="@searchQuery" @oninput="OnSearch" />
+    </div>
 </div>
 
 @* ── Content ─────────────────────────────────────────────────────────────── *@
 @if (loading)
 {
-    <p class="text-muted">Loading…</p>
+    <div class="rk-empty"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
 }
 else if (month == null)
 {
-    <p class="text-muted">No alternative ranking data yet - run it from /lgtf-tt/admin.</p>
+    <div class="rk-empty">No alternative ranking data yet - run it from /lgtf-tt/admin.</div>
 }
 else if (!players.Any())
 {
-    <p class="text-muted">No players found.</p>
+    <div class="rk-empty">No players found.</div>
 }
 else
 {
-    <p class="text-muted mb-2" style="font-size:.82rem">
-        Current month: <strong>@month</strong> · @total player(s)
-    </p>
+    bool searching = !string.IsNullOrWhiteSpace(searchQuery);
 
-    <div class="rank2-wrapper" style="max-width:560px">
-        <div class="rank2-header">
-            <span class="rank2-place-col">#</span>
-            <span class="rank2-name">Name</span>
-            <span class="rank2-points-col">Points</span>
-        </div>
-        @foreach (var p in players)
-        {
-            <div class="rank2-card @(p.IsActive ? "" : "rank2-inactive")" @key="p.PlayerId" style="cursor:pointer" @onclick="() => GoToPlayer(p.PlayerId)">
-                <span class="rank2-place-col">@p.Place</span>
-                <span class="rank2-name">
-                    @p.Name @p.Surname
-                    @if (p.Gender == "male") { <text> ♂</text> }
-                    else if (p.Gender == "female") { <text> ♀</text> }
-                    @if (!p.IsActive)
-                    {
-                        <span class="badge bg-secondary ms-1" style="font-size:.6rem;vertical-align:middle">Inactive</span>
-                    }
-                </span>
-                <span class="rank2-points-col"><strong>@p.Points</strong></span>
-            </div>
-        }
-    </div>
+    <RankingPager CurrentPage="currentPage" PageCount="@(searching ? 0 : totalPages)"
+                  TotalItems="total" PageSize="PageSize" PageChanged="GoToPage"
+                  Summary="@(searching ? SearchSummary : MonthSummary)" />
 
-    @if (string.IsNullOrWhiteSpace(searchQuery) && totalPages > 0)
+    @if (onlyMine && !searching && marks.PlayerIds.Count > total)
     {
-        <div class="d-flex flex-wrap gap-1 mt-3 align-items-center">
-            <button class="btn btn-sm btn-outline-primary" @onclick="PrevPage" disabled="@(currentPage == 0)">← Prev</button>
-            <span class="small text-muted mx-2">Page @(currentPage + 1) / @totalPages</span>
-            <button class="btn btn-sm btn-outline-primary" @onclick="NextPage" disabled="@(currentPage >= totalPages - 1)">Next →</button>
-            <form class="d-flex align-items-center gap-1 ms-2" @onsubmit="GoToTypedPage">
-                <span class="small text-muted">Go to:</span>
-                <input type="number" class="form-control form-control-sm" style="width:70px" min="1" max="@totalPages" @bind="typedPage" />
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Go</button>
-            </form>
+        <div class="rk-mine-hint">
+            @(marks.PlayerIds.Count - total) of your players are hidden by the filters above@(showInactive ? "" : " - try Show inactive").
         </div>
     }
+
+    <div class="rk-list">
+        @foreach (var p in players)
+        {
+            var playerId = p.PlayerId;
+            <RankingCard @key="p.PlayerId"
+                         Place="p.Place"
+                         Name="@($"{p.Name} {p.Surname}")" Gender="@p.Gender" Inactive="!p.IsActive"
+                         Points="p.Points" PointsLabel="points" Mark="marks.Of(playerId)"
+                         Tools="@(loggedIn ? MarkTools(playerId) : null)"
+                         OnClick="() => GoToPlayer(playerId)" />
+        }
+    </div>
 }
+
+</div>
 
 @code {
     const int PageSize = 100;
@@ -121,13 +118,13 @@ else
     [SupplyParameterFromQuery(Name = "inactive")] public bool? QsInactive { get; set; }
     [SupplyParameterFromQuery(Name = "search")] public string? QsSearch { get; set; }
     [SupplyParameterFromQuery(Name = "page")] public int? QsPage { get; set; }
+    [SupplyParameterFromQuery(Name = "mine")] public bool? QsMine { get; set; }
 
     bool loading = true;
     bool showInactive = false;
     string selectedGender = "all";
     string searchQuery = "";
     int currentPage = 0;
-    int typedPage = 1;
 
     List<AltPlayerRankingRow> players = new();
     int total;
@@ -148,8 +145,30 @@ else
 
     int totalPages => (int)Math.Ceiling(total / (double)PageSize);
 
+    // friends / "me" (logged-in users)
+    bool    loggedIn;
+    bool    onlyMine;
+    TtMarks marks = TtMarks.Empty;
+
+    async Task OnToggleMine(ChangeEventArgs e)
+    {
+        onlyMine    = (bool)(e.Value ?? false);
+        currentPage = 0;
+        UpdateUrl();
+        await LoadAsync();
+    }
+
+    RenderFragment MarkTools(int playerId) =>
+        @<TtMarkButtons PlayerId="playerId" Mark="marks.Of(playerId)" OnFriend="ToggleFriend" OnMe="ToggleMe" />;
+
+    async Task ToggleFriend(int playerId) { marks = await MarkSvc.ToggleFriendAsync(playerId); if (onlyMine) await LoadAsync(); }
+    async Task ToggleMe(int playerId)     { marks = await MarkSvc.ToggleMeAsync(playerId);     if (onlyMine) await LoadAsync(); }
+
     protected override async Task OnInitializedAsync()
     {
+        loggedIn = (await AuthProvider.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
+        marks    = await MarkSvc.GetAsync();
+
         availableMonths = await AltRankingSvc.GetAvailableMonthsAsync();
         if (availableMonths.Count > 0)
         {
@@ -171,8 +190,8 @@ else
         if (QsInactive.HasValue) showInactive = QsInactive.Value;
         if (!string.IsNullOrWhiteSpace(QsSearch)) searchQuery = QsSearch;
         if (QsPage.HasValue && QsPage.Value > 0) currentPage = QsPage.Value - 1;
+        onlyMine = QsMine == true && loggedIn;
 
-        typedPage = currentPage + 1;
         await LoadAsync();
     }
 
@@ -190,6 +209,7 @@ else
             ["inactive"] = showInactive ? true : (bool?)null,
             ["search"] = string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery,
             ["page"] = currentPage > 0 ? currentPage + 1 : (int?)null,
+            ["mine"] = onlyMine ? true : (bool?)null,
         });
         Nav.NavigateTo(uri, replace: true);
     }
@@ -200,7 +220,6 @@ else
         RefreshMonthsForYear();
         selectedMonth = monthsForSelectedYear.FirstOrDefault() ?? selectedMonth;
         currentPage = 0;
-        typedPage = 1;
         UpdateUrl();
         await LoadAsync();
     }
@@ -209,7 +228,6 @@ else
     {
         selectedMonth = e.Value?.ToString() ?? selectedMonth;
         currentPage = 0;
-        typedPage = 1;
         UpdateUrl();
         await LoadAsync();
     }
@@ -219,7 +237,8 @@ else
         loading = true;
         StateHasChanged();
         (players, total, month) = await AltRankingSvc.GetCurrentPageAsync(
-            selectedGender, showInactive, currentPage, PageSize, searchQuery, selectedMonth);
+            selectedGender, showInactive, currentPage, PageSize, searchQuery, selectedMonth,
+            onlyMine ? marks.PlayerIds : null);
         loading = false;
     }
 
@@ -227,7 +246,6 @@ else
     {
         selectedGender = g;
         currentPage = 0;
-        typedPage = 1;
         UpdateUrl();
         await LoadAsync();
     }
@@ -236,7 +254,6 @@ else
     {
         showInactive = (bool)(e.Value ?? false);
         currentPage = 0;
-        typedPage = 1;
         UpdateUrl();
         await LoadAsync();
     }
@@ -247,7 +264,6 @@ else
     {
         searchQuery = e.Value?.ToString() ?? "";
         currentPage = 0;
-        typedPage = 1;
 
         _searchCts?.Cancel();
         var cts = _searchCts = new CancellationTokenSource();
@@ -260,17 +276,23 @@ else
         catch (TaskCanceledException) { }
     }
 
-    async Task PrevPage() { if (currentPage > 0) { currentPage--; typedPage = currentPage + 1; UpdateUrl(); await LoadAsync(); } }
-    async Task NextPage() { if (currentPage < totalPages - 1) { currentPage++; typedPage = currentPage + 1; UpdateUrl(); await LoadAsync(); } }
-
-    async Task GoToTypedPage()
+    async Task GoToPage(int pg)
     {
-        int clamped = Math.Clamp(typedPage, 1, Math.Max(1, totalPages));
-        typedPage = clamped;
-        currentPage = clamped - 1;
+        currentPage = pg;
         UpdateUrl();
         await LoadAsync();
     }
+
+    RenderFragment SearchSummary => @<span>Found <strong>@players.Count</strong> player(s) matching "@searchQuery"</span>;
+
+    RenderFragment MonthSummary => @<span>
+        <strong>@MonthName(month ?? selectedMonth) @((month ?? selectedMonth).Split('-')[0])</strong> ·
+        @if (totalPages > 1)
+        {
+            <span>showing <strong>@(currentPage * PageSize + 1)–@Math.Min((currentPage + 1) * PageSize, total)</strong> of </span>
+        }
+        <strong>@total.ToString("N0")</strong> players
+    </span>;
 
     void GoToPlayer(int playerId) => Nav.NavigateTo("/lgtf-tt/alt?pid=" + playerId);
 }

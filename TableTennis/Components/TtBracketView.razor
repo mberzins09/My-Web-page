@@ -1,0 +1,132 @@
+@*
+    One play-off bracket, drawn like the RankingApp event results: rounds as columns, each match
+    centred between the two matches that fed it, connector lines, the winner on the right.
+    Positions are calculated here (whole pixels) and the matches placed absolutely.
+*@
+
+<div class="tb-wrap">
+    <div class="tb-title">
+        @Tree.Title
+        @if (Tree.FirstPlace is int a && Tree.Title.StartsWith("Main"))
+        {
+            <span class="tb-sub">places @a–@Tree.LastPlace</span>
+        }
+    </div>
+
+    <div class="tb-scroll">
+        <div class="tb-canvas" style="width:@(_width)px;height:@(_height)px">
+            <svg class="tb-lines" width="@_width" height="@_height" aria-hidden="true">
+                @foreach (var path in _paths)
+                {
+                    <path d="@path" />
+                }
+            </svg>
+
+            @for (int r = 1; r <= Tree.RoundCount; r++)
+            {
+                <div class="tb-round" style="left:@(X(r))px;width:@(MatchW)px">@Tree.RoundTitle(r)</div>
+            }
+
+            @foreach (var m in Tree.Matches)
+            {
+                var game = Model.Game(m.Game.Id);
+                int y = _centers[m] - MatchH / 2;
+                bool hl = HighlightPlayerId != null && m.Game.Has(HighlightPlayerId.Value);
+
+                <div class="tb-match @(hl ? "tb-hl" : "")" style="left:@(X(m.Round))px;top:@(y)px;width:@(MatchW)px">
+                    @Row(m.Game.P1, m.Game.S1, game?.Change1, m.Game.Winner == m.Game.P1)
+                    @Row(m.Game.P2, m.Game.S2, game?.Change2, m.Game.Winner == m.Game.P2)
+                </div>
+            }
+
+            @if (Tree.WinnerId is int w)
+            {
+                var root = Tree.Roots[0];
+                <div class="tb-winner @Model.Marks.Css(w)" style="left:@(X(Tree.RoundCount) + MatchW + Gap)px;top:@(_centers[root] - WinnerH / 2)px;width:@(WinnerW)px"
+                     @onclick="() => OnPlayerClick.InvokeAsync(w)">
+                    🏆 @Model.NameOf(w)
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TsTree Tree { get; set; } = default!;
+    [Parameter, EditorRequired] public TtTournamentResults Model { get; set; } = default!;
+    [Parameter] public int? HighlightPlayerId { get; set; }
+    [Parameter] public EventCallback<int> OnPlayerClick { get; set; }
+
+    const int MatchW = 230, RowH = 26, MatchH = RowH * 2, Slot = MatchH + 14, Gap = 40, Top = 26;
+    const int WinnerW = 170, WinnerH = 30;
+
+    readonly Dictionary<TsMatch, int> _centers = [];
+    readonly List<string> _paths = [];
+    int _width, _height;
+
+    static int X(int round) => (round - 1) * (MatchW + Gap);
+
+    protected override void OnParametersSet()
+    {
+        _centers.Clear();
+        _paths.Clear();
+
+        // Leaves get the next free slot from the top; every other match sits between its feeders
+        int slot = 0;
+        int Place(TsMatch m)
+        {
+            var feeders = new[] { m.Feeder1, m.Feeder2 }.Where(f => f != null).Select(f => f!).ToList();
+            int c;
+            if (feeders.Count == 0)
+            {
+                c = Top + slot * Slot + MatchH / 2;
+                slot++;
+            }
+            else
+            {
+                c = (int)feeders.Select(Place).Average();
+            }
+            _centers[m] = c;
+            return c;
+        }
+
+        foreach (var root in Tree.Roots.OrderBy(m => m.Game.Id))
+            Place(root);
+
+        // Matches not reached from a root (should not happen) still get a place
+        foreach (var m in Tree.Matches.Where(m => !_centers.ContainsKey(m)))
+            Place(m);
+
+        // Connector: from the right edge of a feeder to the left edge of the match it fed
+        foreach (var m in Tree.Matches)
+        {
+            foreach (var f in new[] { m.Feeder1, m.Feeder2 })
+            {
+                if (f == null) continue;
+                int x1 = X(f.Round) + MatchW, y1 = _centers[f];
+                int x2 = X(m.Round),          y2 = _centers[m];
+                int mid = x2 - Gap / 2;
+                _paths.Add($"M{x1} {y1} H{mid} V{y2} H{x2}");
+            }
+        }
+
+        _width  = X(Math.Max(1, Tree.RoundCount)) + MatchW + 4;
+        _height = Math.Max(Top + MatchH, Top + slot * Slot) + 4;
+
+        if (Tree.WinnerId != null && Tree.Roots.Count == 1)
+        {
+            var root = Tree.Roots[0];
+            int x1 = X(root.Round) + MatchW, y = _centers[root];
+            _paths.Add($"M{x1} {y} H{x1 + Gap}");
+            _width += Gap + WinnerW;
+        }
+    }
+
+    RenderFragment Row(int playerId, int sets, int? change, bool won) =>
+        @<div class="tb-row @(won ? "tb-won" : "tb-lost") @(playerId == HighlightPlayerId ? "tb-me" : "") tt-mk-in @Model.Marks.Css(playerId)"
+              @onclick="() => OnPlayerClick.InvokeAsync(playerId)">
+            <span class="tb-name" title="@Model.NameOf(playerId)">@Model.NameOf(playerId)</span>
+            <TtRating Value="change" Class="tb-rc" />
+            <span class="tb-sets">@sets</span>
+        </div>;
+}

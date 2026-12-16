@@ -1,0 +1,273 @@
+/* ── Header ────────────────────────────────────────────────────────── */
+.tr-head {
+    margin-bottom: 1rem;
+    padding: .8rem 1rem;
+    border-radius: 12px;
+    background: rgba(255,255,255,.75);
+    border: 1px solid rgba(0,0,0,.06);
+    box-shadow: 0 1px 6px rgba(0,0,0,.06);
+}
+
+.tr-back {
+    font-size: .82rem;
+    text-decoration: none;
+}
+
+.tr-name { margin: .2rem 0 .35rem; }
+
+.tr-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem 1rem;
+    font-size: .84rem;
+    color: #495057;
+}
+
+.tr-badge,
+.tr-ranking {
+    padding: 0 .5rem;
+    border-radius: 999px;
+    font-size: .74rem;
+    font-weight: 600;
+    background: rgba(13,110,253,.1);
+    color: #0d6efd;
+}
+
+.tr-ranking { background: rgba(111,66,193,.12); color: #6f42c1; }
+
+.tr-note {
+    margin-top: .5rem;
+    font-size: .8rem;
+    color: #997404;
+}
+
+/* ── Tabs / toolbar ───────────────────────────────────────────────── */
+.tr-tabs { margin-bottom: .9rem; }
+
+.tr-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .8rem;
+    margin-bottom: .6rem;
+}
+
+.tr-hint { font-size: .78rem; color: #6c757d; }
+
+/* ── Participants ─────────────────────────────────────────────────── */
+.tr-list {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    max-width: 780px;
+}
+
+.tr-player {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto 46px 56px 50px 14px;
+    grid-template-areas: "nr name badges wl pts chg chev";
+    align-items: center;
+    column-gap: .6rem;
+    padding: .5rem .8rem;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    background: rgba(33,37,41,.9);
+    color: #dee2e6;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+
+.tr-player:hover,
+.tr-player:focus-visible { background: rgba(52,58,64,.96); border-color: rgba(255,255,255,.3); outline: none; }
+
+.tr-open {
+    border-color: rgba(255,255,255,.55);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.tr-nr { grid-area: nr; color: #8f969d; font-size: .8rem; text-align: right; }
+
+.tr-pname {
+    grid-area: name;
+    min-width: 0;
+    font-weight: 600;
+    color: #f1f3f5;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tr-badges {
+    grid-area: badges;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.tr-g   { font-size: .82rem; }
+.tr-g-m { color: #6ea8fe; }
+.tr-g-f { color: #f19ac2; }
+
+.tr-place {
+    padding: 0 .45rem;
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 700;
+    white-space: nowrap;
+    background: rgba(255,255,255,.12);
+    color: #e9ecef;
+}
+
+.tr-wl     { grid-area: wl;  font-size: .78rem; color: #adb5bd; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tr-points { grid-area: pts; font-weight: 700; color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+.tr-change { grid-area: chg; text-align: right; }
+.tr-chev   { grid-area: chev; color: #8f969d; font-size: .75rem; }
+
+/* Expanded: the player's games */
+.tr-games {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: .4rem .5rem .55rem;
+    border: 1px solid rgba(255,255,255,.55);
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    background: rgba(33,37,41,.96);
+}
+
+.tr-game {
+    padding: .3rem .45rem;
+    border-radius: 7px;
+    background: rgba(255,255,255,.05);
+}
+
+.tr-game-label {
+    font-size: .66rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #8f969d;
+}
+
+/* desktop: one line  "+3  Player A  3 : 1  Player B  -2" */
+.tr-game-line {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto minmax(0, 1fr) 40px;
+    align-items: center;
+    column-gap: .5rem;
+    font-size: .85rem;
+    color: #adb5bd;
+}
+
+::deep .tr-gl-rc1 { text-align: left;  font-size: .78rem; }
+::deep .tr-gl-rc2 { text-align: right; font-size: .78rem; }
+
+.tr-gl-p1,
+.tr-gl-p2 {
+    min-width: 0;
+    padding: 0 .25rem;
+    border-radius: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.tr-gl-p1 { text-align: right; justify-self: end; }
+.tr-gl-p2 { justify-self: start; }
+.tr-gl-p1:hover, .tr-gl-p2:hover { text-decoration: underline; }
+
+.tr-gl-score {
+    padding: 0 .45rem;
+    border-radius: 6px;
+    background: rgba(255,255,255,.08);
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.tr-gl-colon { margin: 0 .3rem; }
+
+.tr-w  { color: #f1f3f5; font-weight: 600; }
+.tr-me { color: #fff; font-weight: 700; }
+
+/* ── Stages ───────────────────────────────────────────────────────── */
+.tr-selected {
+    margin-bottom: .6rem;
+    font-size: .82rem;
+    color: #495057;
+}
+
+.tr-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem 1.5rem;
+}
+
+.tr-trees {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.tr-footnote {
+    margin-top: 1.25rem;
+    font-size: .75rem;
+    color: #6c757d;
+}
+
+/* ── Mobile ───────────────────────────────────────────────────────── */
+@media (max-width: 576px) {
+    /*  12.  Jānis Bērziņš (the whole name)        +16
+             ♂ [3.]   4–2   1532                        */
+    .tr-player {
+        grid-template-columns: 26px auto auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "nr name   name name chg"
+            ".  badges wl   pts  chg";
+        row-gap: .15rem;
+        column-gap: .55rem;
+        padding: .45rem .6rem;
+    }
+    .tr-pname  { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+    .tr-nr     { align-self: start; padding-top: .1rem; }
+    .tr-points { text-align: left; font-size: .85rem; }
+    .tr-wl     { text-align: left; }
+    .tr-change { font-size: 1.05rem; font-weight: 700; padding-left: .3rem; }
+    .tr-chev   { display: none; }
+
+    /*  GROUP A
+        Player A (whole name)   +3   [3]
+        Player B                -2   [1]   */
+    .tr-game-line {
+        grid-template-columns: minmax(0, 1fr) auto 26px;
+        grid-template-areas:
+            "p1 rc1 s1"
+            "p2 rc2 s2";
+        row-gap: 2px;
+        column-gap: .5rem;
+        margin-top: .15rem;
+        font-size: .85rem;
+    }
+    .tr-gl-p1, .tr-gl-p2 { justify-self: start; text-align: left; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+    .tr-gl-p1 { grid-area: p1; }
+    .tr-gl-p2 { grid-area: p2; }
+    .tr-gl-score { display: contents; }
+    .tr-gl-colon { display: none; }
+    .tr-gl-s1, .tr-gl-s2 {
+        text-align: center;
+        border-radius: 5px;
+        background: rgba(255,255,255,.08);
+        color: #adb5bd;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .tr-gl-s1 { grid-area: s1; }
+    .tr-gl-s2 { grid-area: s2; }
+    .tr-sw    { background: rgba(255,255,255,.18); color: #fff; }
+    ::deep .tr-gl-rc1 { grid-area: rc1; text-align: right; }
+    ::deep .tr-gl-rc2 { grid-area: rc2; text-align: right; }
+}

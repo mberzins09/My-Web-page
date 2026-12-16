@@ -1,0 +1,20 @@
+@*
+    Follow a player as a friend (★) or mark him as yourself (Me). Only for logged-in users -
+    the parent shows it only then. Clicks don't reach the card underneath.
+*@
+<span class="mkb" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+    <button type="button" class="mkb-btn mkb-friend @(Mark == TtMark.Friend ? "mkb-on" : "")"
+            disabled="@(Mark == TtMark.Me)"
+            title="@(Mark == TtMark.Friend ? "Unfollow" : "Follow as friend")"
+            @onclick="() => OnFriend.InvokeAsync(PlayerId)">@(Mark == TtMark.Friend ? "★" : "☆")</button>
+    <button type="button" class="mkb-btn mkb-me @(Mark == TtMark.Me ? "mkb-on" : "")"
+            title="@(Mark == TtMark.Me ? "Not me" : "This is me")"
+            @onclick="() => OnMe.InvokeAsync(PlayerId)">Me</button>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public int PlayerId { get; set; }
+    [Parameter] public TtMark Mark { get; set; }
+    [Parameter] public EventCallback<int> OnFriend { get; set; }
+    [Parameter] public EventCallback<int> OnMe { get; set; }
+}

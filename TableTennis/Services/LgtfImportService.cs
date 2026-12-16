@@ -27,7 +27,12 @@ namespace MartinsWeb.TableTennis.Services
         private readonly LgtfRankingService _rankingService;
         private readonly AltRankingService _altRankingService;
 
-        public bool IsRunning { get; private set; }
+        // Shared across all instances (the service is scoped per circuit), so a manual import
+        // and the weekly scheduled import can never run at the same time.
+        private static int _running = 0;
+        public bool IsRunning => Volatile.Read(ref _running) == 1;
+        private static bool TryStartRun() => Interlocked.CompareExchange(ref _running, 1, 0) == 0;
+        private static void EndRun() => Volatile.Write(ref _running, 0);
 
         public LgtfImportService(IConfiguration config, IHttpClientFactory httpFactory, LgtfRankingService rankingService, AltRankingService altRankingService)
         {
@@ -56,14 +61,12 @@ namespace MartinsWeb.TableTennis.Services
         // ====================================================================
         public async Task ImportSinglesAndTeamsAsync(Action<string> progress)
         {
-            if (IsRunning) 
-            { 
+            if (!TryStartRun())
+            {
                 progress("⚠️ Import already running.");
-
-                return; 
+                return;
             }
 
-            IsRunning = true;
             _reqCount = 0;
             _windowStart = DateTime.Now;
             _playerCache.Clear();
@@ -180,7 +183,7 @@ namespace MartinsWeb.TableTennis.Services
 
                 progress($"\n✅ Import complete. Last date saved: {maxDate?.ToString("yyyy-MM-dd") ?? "(none)"}");
             }
-            finally { IsRunning = false; }
+            finally { EndRun(); }
         }
 
         // ====================================================================
@@ -189,14 +192,12 @@ namespace MartinsWeb.TableTennis.Services
 
         public async Task ImportSeasonTeamsAsync(DateTime fromDate, Action<string> progress)
         {
-            if (IsRunning) 
-            { 
-                progress("⚠️ Import already running."); 
-                
-                return; 
+            if (!TryStartRun())
+            {
+                progress("⚠️ Import already running.");
+                return;
             }
 
-            IsRunning = true;
             _reqCount = 0;
             _windowStart = DateTime.Now;
             _playerCache.Clear();
@@ -382,7 +383,7 @@ namespace MartinsWeb.TableTennis.Services
 
                 progress($"\n✅ Season teams import complete. Last date: {maxDate?.ToString("yyyy-MM-dd") ?? "(none)"}");
             }
-            finally { IsRunning = false; }
+            finally { EndRun(); }
         }
 
         // ====================================================================

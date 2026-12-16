@@ -1,0 +1,165 @@
+/* Dark cards, matching the .tt-card style used on the other Table Tennis pages. */
+
+.rk-card {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: .85rem;
+    padding: .55rem .9rem .55rem .55rem;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    background: rgba(33,37,41,.9);
+    color: #dee2e6;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, transform .15s, box-shadow .15s;
+}
+
+.rk-card:hover,
+.rk-card:focus-visible {
+    background: rgba(52,58,64,.96);
+    border-color: rgba(255,255,255,.3);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0,0,0,.18);
+    outline: none;
+}
+
+.rk-has-tools { grid-template-columns: 50px minmax(0, 1fr) auto auto; }
+
+.rk-tools { display: flex; align-items: center; }
+
+/* A marked card keeps its highlight even when the place badge is gold/silver/bronze */
+.rk-inactive.tt-mk-friend,
+.rk-inactive.tt-mk-me { opacity: .85; }
+
+.rk-expanded {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-color: rgba(13,110,253,.6);
+}
+
+.rk-inactive { opacity: .55; }
+.rk-inactive:hover { opacity: .8; }
+
+/* ── Place badge ───────────────────────────────────────────────────── */
+.rk-place {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    border-radius: 9px;
+    background: rgba(255,255,255,.07);
+    line-height: 1.1;
+}
+
+.rk-place-num {
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #f8f9fa;
+}
+
+.rk-move {
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+}
+
+.rk-up   { color: #75b798; }
+.rk-down { color: #ea868f; }
+
+.rk-gold   { background: linear-gradient(135deg, #f7dc6f, #c9a227); }
+.rk-silver { background: linear-gradient(135deg, #eceff1, #a9b0b7); }
+.rk-bronze { background: linear-gradient(135deg, #e9b07f, #a8683a); }
+
+.rk-gold .rk-place-num,
+.rk-silver .rk-place-num,
+.rk-bronze .rk-place-num { color: #212529; }
+
+.rk-gold .rk-up,   .rk-silver .rk-up,   .rk-bronze .rk-up   { color: #146c43; }
+.rk-gold .rk-down, .rk-silver .rk-down, .rk-bronze .rk-down { color: #b02a37; }
+
+/* ── Name + meta ───────────────────────────────────────────────────── */
+.rk-main { min-width: 0; }
+
+.rk-name {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    min-width: 0;
+}
+
+.rk-name-text {
+    font-weight: 600;
+    font-size: .95rem;
+    color: #f1f3f5;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rk-gender        { font-size: .85rem; flex-shrink: 0; }
+.rk-gender-male   { color: #6ea8fe; }
+.rk-gender-female { color: #f19ac2; }
+
+.rk-pill {
+    flex-shrink: 0;
+    font-size: .6rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.14);
+    color: #ced4da;
+}
+
+.rk-actions { flex-shrink: 0; display: inline-flex; }
+
+.rk-meta {
+    margin-top: 2px;
+    font-size: .76rem;
+    color: #adb5bd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Points ────────────────────────────────────────────────────────── */
+.rk-points {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.1;
+}
+
+.rk-points-num {
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+}
+
+.rk-points-label {
+    font-size: .6rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #8f969d;
+    white-space: nowrap;
+}
+
+/* ── Mobile ────────────────────────────────────────────────────────── */
+@media (max-width: 576px) {
+    .rk-card {
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+        column-gap: .6rem;
+        padding: .45rem .6rem .45rem .45rem;
+    }
+    .rk-has-tools  { grid-template-columns: 42px minmax(0, 1fr) auto auto; }
+    .rk-place      { min-height: 40px; }
+    .rk-place-num  { font-size: .9rem; }
+    .rk-name-text  { font-size: .88rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+    .rk-name       { flex-wrap: wrap; row-gap: 2px; }
+    .rk-points-num { font-size: 1rem; }
+}

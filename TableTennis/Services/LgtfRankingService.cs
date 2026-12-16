@@ -94,9 +94,11 @@ namespace MartinsWeb.TableTennis.Services
         /// them inactive).
         /// </summary>
         public async Task<(List<PlayerDbEntry> Players, int Total)> GetPlayersPageAsync(
-            string? gender, bool showInactive, int page, int pageSize, string? search, bool foreigns = false)
+            string? gender, bool showInactive, int page, int pageSize, string? search, bool foreigns = false,
+            IReadOnlyCollection<int>? onlyIds = null)
         {
             if (foreigns) { gender = null; showInactive = true; }
+            if (onlyIds is { Count: 0 }) return ([], 0);
 
             await EnsurePlayerDbSchemaAsync();
             await using var con = new SqliteConnection(_cs);
@@ -113,6 +115,8 @@ namespace MartinsWeb.TableTennis.Services
                 conditions.Add("IsActive = 1");
             if (!string.IsNullOrWhiteSpace(gender) && gender != "all")
                 conditions.Add("LOWER(Gender) = LOWER($gender)");
+            if (onlyIds != null)   // the user's friends / himself; ints from our own table - safe to inline
+                conditions.Add($"Id IN ({string.Join(",", onlyIds)})");
 
             string where = "WHERE " + string.Join(" AND ", conditions);
 

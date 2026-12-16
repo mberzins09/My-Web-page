@@ -164,67 +164,73 @@ else
     @* ── Predictions List ────────────────────────────────────────────── *@
     <h5 class="mb-2">📋 Predictions</h5>
 
-    @* Stage filter *@
-    <div class="mb-2 d-flex flex-wrap gap-2">
-        <button class="btn btn-sm @(stageFilter == "all" ? "btn-primary" : "btn-outline-primary")"
-                @onclick='() => stageFilter = "all"'>All</button>
-        <button class="btn btn-sm @(stageFilter == "groups" ? "btn-primary" : "btn-outline-primary")"
-                @onclick='() => stageFilter = "groups"'>Groups</button>
-        <button class="btn btn-sm @(stageFilter == "playoffs" ? "btn-primary" : "btn-outline-primary")"
-                @onclick='() => stageFilter = "playoffs"'>Playoffs</button>
-    </div>
-
-    @* List header *@
-    <div class="pred-expand-row fw-semibold text-black-50 mb-1" style="font-size:.75rem; gap:4px;">
-        <span style="width:68px; flex-shrink:0;">
-            Date
-            <button class="btn btn-link btn-sm p-0 text-black-50" style="font-size:.7rem;"
-                    @onclick='() => ToggleSort("date")'>
-                @SortIcon("date")
-            </button>
-        </span>
-        <span style="flex:1;">Home</span>
-        <span style="flex:1;">Away</span>
-        <span style="width:52px; flex-shrink:0; text-align:center;">Pred</span>
-        <span style="width:52px; flex-shrink:0; text-align:center;">Result</span>
-        <span style="width:36px; flex-shrink:0; text-align:right;">
-            Pts
-            <button class="btn btn-link btn-sm p-0 text-black-50" style="font-size:.7rem;"
-                    @onclick='() => ToggleSort("pts")'>
-                @SortIcon("pts")
-            </button>
-        </span>
-    </div>
-
-    @foreach (var (game, pred, pts) in SortedFiltered)
-    {
-        var homeShort = Shorten(game.HomeTeam);
-        var awayShort = Shorten(game.AwayTeam);
-        var predStr   = pred != null
-            ? $"{pred.PredictedHomeScore}:{pred.PredictedAwayScore}{(pred.PredictedIsOvertime ? " OT" : "")}"
-            : "—";
-        var resultStr = game.HomeScore != null
-            ? $"{game.HomeScore}:{game.AwayScore}{(game.IsOvertime ? " OT" : "")}"
-            : "TBD";
-
-        <div class="pred-expand-row" style="font-size:.8rem; gap:4px; padding:3px 0; border-top:1px solid #333;">
-            <span style="width:68px; flex-shrink:0; color:#aaa;">@game.GameDate.ToString("dd/MM/yyyy")</span>
-            <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="@game.HomeTeam">@homeShort</span>
-            <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="@game.AwayTeam">@awayShort</span>
-            <span style="width:52px; flex-shrink:0; text-align:center; color:#ccc;">@predStr</span>
-            <span style="width:52px; flex-shrink:0; text-align:center; color:#ccc;">@resultStr</span>
-            <span style="width:36px; flex-shrink:0; text-align:right;">
-                @if (pts != null)
-                {
-                    <span class="badge @PredictionHelper.PointsBadgeClass(pts.Value, calcType)">@pts</span>
-                }
-                else
-                {
-                    <span class="text-white-50">—</span>
-                }
-            </span>
+    <div class="pc-toolbar">
+        <div class="rk-seg" role="group" aria-label="Stage filter">
+            <button class="@(stageFilter == "all"      ? "active" : "")" @onclick='() => stageFilter = "all"'>All</button>
+            <button class="@(stageFilter == "groups"   ? "active" : "")" @onclick='() => stageFilter = "groups"'>Groups</button>
+            <button class="@(stageFilter == "playoffs" ? "active" : "")" @onclick='() => stageFilter = "playoffs"'>Playoffs</button>
         </div>
-    }
+
+        <div class="rk-seg" role="group" aria-label="Sort">
+            <button class="@(sortBy == "date" ? "active" : "")" @onclick='() => ToggleSort("date")'
+                    title="Sort by date (click again to reverse)">Date @SortIcon("date")</button>
+            <button class="@(sortBy == "pts" ? "active" : "")" @onclick='() => ToggleSort("pts")'
+                    title="Sort by points (click again to reverse)">Points @SortIcon("pts")</button>
+        </div>
+
+        <span class="pc-count">@SortedFiltered.Count() game(s)</span>
+    </div>
+
+    <div class="pc-grid">
+        @foreach (var (game, pred, pts) in SortedFiltered)
+        {
+            var predStr = pred != null
+                ? $"{pred.PredictedHomeScore}:{pred.PredictedAwayScore}{(pred.PredictedIsOvertime ? " OT" : "")}"
+                : null;
+            bool played = game.HomeScore != null;
+            string? badge = pts != null ? PredictionHelper.PointsBadgeClass(pts.Value, calcType) : null;
+
+            <div class="pc-card @AccentClass(badge)">
+                <div class="pc-top">
+                    <span class="pc-stage">@game.Stage</span>
+                    <span class="pc-date">@FormatDate(game.GameDate)</span>
+                    @if (pts != null)
+                    {
+                        <span class="badge pc-pts @badge">@pts pts</span>
+                    }
+                </div>
+
+                <div class="pc-match">
+                    <span class="pc-team pc-home" title="@game.HomeTeam">@game.HomeTeam</span>
+
+                    <div class="pc-score">
+                        @if (played)
+                        {
+                            <span class="pc-result">@game.HomeScore<span class="pc-colon">:</span>@game.AwayScore</span>
+                            @if (game.IsOvertime) { <span class="pc-ot">OT</span> }
+                        }
+                        else
+                        {
+                            <span class="pc-result pc-tbd">vs</span>
+                        }
+                    </div>
+
+                    <span class="pc-team pc-away" title="@game.AwayTeam">@game.AwayTeam</span>
+                </div>
+
+                <div class="pc-tip">
+                    @if (predStr != null)
+                    {
+                        <span>Prediction <strong>@predStr</strong></span>
+                    }
+                    else
+                    {
+                        <span class="pc-none">No prediction</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
 }
 
 @code {
@@ -338,7 +344,19 @@ else
         stage.Contains("group", StringComparison.OrdinalIgnoreCase) ||
         stage.Contains("grupa", StringComparison.OrdinalIgnoreCase);
 
-    string Shorten(string name) => name.Length <= 10 ? name : name[..10] + ".";
+    static string FormatDate(DateTime d) =>
+        d.TimeOfDay == TimeSpan.Zero ? d.ToString("dd MMM yyyy") : d.ToString("dd MMM yyyy, HH:mm");
+
+    /// <summary>Card edge colour, matching the points badge colour.</summary>
+    static string AccentClass(string? badgeClass) => badgeClass switch
+    {
+        null                              => "",
+        var b when b.Contains("warning")   => "pc-perfect",
+        var b when b.Contains("success")   => "pc-good",
+        var b when b.Contains("info")      => "pc-partial",
+        var b when b.Contains("secondary") => "pc-low",
+        _                                 => "pc-miss"
+    };
 
     void GoBack() => Nav.NavigateTo($"/prognozes/{Slug}/leaderboard");
 

@@ -1,0 +1,146 @@
+/* ── Predictions: toolbar ──────────────────────────────────────────── */
+.pc-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin-bottom: .75rem;
+}
+
+.pc-count {
+    margin-left: auto;
+    font-size: .82rem;
+    color: #495057;
+}
+
+/* ── Predictions: card grid ────────────────────────────────────────── */
+.pc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: .5rem;
+    max-width: 1000px;
+    margin-bottom: 1.5rem;
+}
+
+.pc-card {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    padding: .55rem .75rem .6rem;
+    border: 1px solid rgba(255,255,255,.12);
+    border-left: 4px solid rgba(255,255,255,.18);
+    border-radius: 10px;
+    background: rgba(33,37,41,.9);
+    color: #dee2e6;
+    transition: background .15s, border-color .15s;
+}
+
+.pc-card:hover { background: rgba(52,58,64,.96); }
+
+/* Left edge colour = how well the prediction scored (same scale as the badge) */
+.pc-perfect { border-left-color: #ffc107; }
+.pc-good    { border-left-color: #198754; }
+.pc-partial { border-left-color: #0dcaf0; }
+.pc-low     { border-left-color: #6c757d; }
+.pc-miss    { border-left-color: #dc3545; }
+
+/* Top line: stage · date · points */
+.pc-top {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    font-size: .72rem;
+}
+
+.pc-stage {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #adb5bd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pc-date {
+    color: #8f969d;
+    white-space: nowrap;
+}
+
+.pc-pts {
+    margin-left: auto;
+    font-size: .72rem;
+}
+
+/* Middle: Home  2 : 1  Away */
+.pc-match {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: .6rem;
+}
+
+.pc-team {
+    font-weight: 600;
+    font-size: .92rem;
+    color: #f1f3f5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pc-home { text-align: right; }
+.pc-away { text-align: left; }
+
+.pc-score {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 58px;
+    padding: .15rem .5rem;
+    border-radius: 8px;
+    background: rgba(255,255,255,.08);
+    line-height: 1.1;
+}
+
+.pc-result {
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.pc-colon { padding: 0 .15rem; opacity: .6; }
+
+.pc-tbd {
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #8f969d;
+    padding: .15rem 0;
+}
+
+.pc-ot {
+    font-size: .6rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    color: #ffda6a;
+}
+
+/* Bottom: the user's prediction */
+.pc-tip {
+    text-align: center;
+    font-size: .78rem;
+    color: #adb5bd;
+}
+
+.pc-tip strong { color: #e9ecef; font-variant-numeric: tabular-nums; }
+.pc-none { font-style: italic; color: #6c757d; }
+
+@media (max-width: 576px) {
+    .pc-grid  { grid-template-columns: 1fr; }
+    .pc-team  { font-size: .85rem; }
+    .pc-count { margin-left: 0; width: 100%; }
+}

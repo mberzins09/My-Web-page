@@ -162,8 +162,11 @@ namespace MartinsWeb.TableTennis.Services
         /// GetPlayersPageAsync's filters. Pass null for month to get the most recent one available.
         /// </summary>
         public async Task<(List<AltPlayerRankingRow> Players, int Total, string? Month)> GetCurrentPageAsync(
-            string? gender, bool showInactive, int page, int pageSize, string? search, string? month = null)
+            string? gender, bool showInactive, int page, int pageSize, string? search, string? month = null,
+            IReadOnlyCollection<int>? onlyIds = null)
         {
+            if (onlyIds is { Count: 0 }) return ([], 0, month);
+
             await using var con = new SqliteConnection(_cs);
             await con.OpenAsync();
             await EnsureSchemaAsync(con);
@@ -198,6 +201,8 @@ namespace MartinsWeb.TableTennis.Services
             var searchConditions = new List<string>();
             if (!string.IsNullOrWhiteSpace(search))
                 searchConditions.Add("(ranked.Name LIKE $search OR ranked.Surname LIKE $search)");
+            if (onlyIds != null)   // the user's friends / himself - after numbering, so places stay real
+                searchConditions.Add($"ranked.Id IN ({string.Join(",", onlyIds)})");
             string searchWhere = searchConditions.Count > 0 ? "WHERE " + string.Join(" AND ", searchConditions) : "";
 
             string rankedCte = $@"

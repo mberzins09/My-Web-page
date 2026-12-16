@@ -1,0 +1,210 @@
+@*
+    One tournament: header, then tabs "Participants" + one tab per stage (groups / play-off).
+    Shared by /lgtf-tt/tournaments (LGTF ranking) and /lgtf-tt/alt/tournaments (alternative ranking);
+    the only difference is where Model's rating changes come from.
+*@
+
+<div class="tr-head">
+    <a class="tr-back" href="@BackUrl">‹ All tournaments</a>
+    <h4 class="tr-name">@Model.Name</h4>
+    <div class="tr-meta">
+        <span>@Model.Date.ToString("dd MMM yyyy")</span>
+        <span>Coef ×@Model.Coef.ToString("0.##")</span>
+        <span>@Model.Players.Count players</span>
+        <span>@Model.Games.Count games</span>
+        @if (Model.EventType != "singles")
+        {
+            <span class="tr-badge">@Model.EventType</span>
+        }
+        <span class="tr-ranking">@(Model.Kind == TtRankingKind.Lgtf ? "LGTF ranking" : "Alternative ranking")</span>
+    </div>
+    @if (!Model.HasRatings)
+    {
+        <div class="tr-note">
+            @(Model.Kind == TtRankingKind.Lgtf
+                ? "No ranking points are stored for these games, so rating changes can't be calculated."
+                : "The alternative ranking has no data for this tournament (yet) - rebuild it from the admin page.")
+        </div>
+    }
+</div>
+
+@* ── Tabs ─────────────────────────────────────────────────────────────────── *@
+<div class="tr-tabs rk-seg" role="tablist">
+    <button class="@(_tab == 0 ? "active" : "")" @onclick="() => _tab = 0">Participants</button>
+    @for (int i = 0; i < Model.Structure.Stages.Count; i++)
+    {
+        int idx = i + 1;
+        var st = Model.Structure.Stages[i];
+        <button class="@(_tab == idx ? "active" : "")" @onclick="() => _tab = idx">@StageTabTitle(st)</button>
+    }
+</div>
+
+@if (_tab == 0)
+{
+    @* ── Participants ─────────────────────────────────────────────────────── *@
+    <div class="tr-toolbar">
+        <div class="rk-seg" role="group" aria-label="Sort participants">
+            <button class="@(_sort == "points" ? "active" : "")" @onclick='() => _sort = "points"'>Ranking</button>
+            @if (Model.Players.Values.Any(p => p.FinalPlace != null))
+            {
+                <button class="@(_sort == "place" ? "active" : "")" @onclick='() => _sort = "place"'>Place</button>
+            }
+            @if (Model.HasRatings)
+            {
+                <button class="@(_sort == "change" ? "active" : "")" @onclick='() => _sort = "change"'>+/-</button>
+            }
+            <button class="@(_sort == "name" ? "active" : "")" @onclick='() => _sort = "name"'>Name</button>
+        </div>
+        <span class="tr-hint">Click a player to see their games</span>
+    </div>
+
+    <div class="tr-list">
+        @{ int nr = 0; }
+        @foreach (var p in SortedPlayers())
+        {
+            nr++;
+            var player = p;
+            bool open = _selected == p.Id;
+
+            <div class="tr-item">
+                <div class="tr-player @(open ? "tr-open" : "") @Model.Marks.Css(p.Id)" role="button" tabindex="0"
+                     @onclick="() => Toggle(player.Id)"
+                     @onkeydown='e => { if (e.Key is "Enter" or " ") Toggle(player.Id); }'>
+                    <span class="tr-nr">@nr.</span>
+                    <span class="tr-pname">@p.Name</span>
+                    <span class="tr-badges">
+                        @if (p.Gender == "male") { <span class="tr-g tr-g-m">♂</span> }
+                        else if (p.Gender == "female") { <span class="tr-g tr-g-f">♀</span> }
+                        @if (p.FinalPlace != null)
+                        {
+                            <span class="tr-place" title="Final place">@PlaceText(p.FinalPlace)</span>
+                        }
+                    </span>
+                    <span class="tr-wl" title="Wins - losses">@p.Wins–@p.Losses</span>
+                    <span class="tr-points" title="Ranking points entering the tournament">@(p.Points?.ToString() ?? "—")</span>
+                    <span class="tr-change" title="Points gained / lost in this tournament">
+                        <TtRating Value="p.Change" Placeholder="–" />
+                    </span>
+                    <span class="tr-chev">@(open ? "▴" : "▾")</span>
+                </div>
+
+                @if (open)
+                {
+                    <div class="tr-games">
+                        @foreach (var g in GamesOf(p.Id))
+                        {
+                            <div class="tr-game">
+                                <div class="tr-game-label">@Model.Structure.GameLabels.GetValueOrDefault(g.Id, "")</div>
+                                <div class="tr-game-line">
+                                    <TtRating Value="g.Change1" Class="tr-gl-rc1" Placeholder="–" />
+                                    <span class="tr-gl-p1 tt-mk-in @(g.P1 == p.Id ? "" : Model.Marks.Css(g.P1)) @(g.Winner == g.P1 ? "tr-w" : "") @(g.P1 == p.Id ? "tr-me" : "")"
+                                          @onclick="() => Toggle(g.P1)" @onclick:stopPropagation="true">@Model.NameOf(g.P1)</span>
+                                    <span class="tr-gl-score">
+                                        <span class="tr-gl-s1 @(g.Winner == g.P1 ? "tr-sw" : "")">@g.S1</span><span class="tr-gl-colon">:</span><span class="tr-gl-s2 @(g.Winner == g.P2 ? "tr-sw" : "")">@g.S2</span>
+                                    </span>
+                                    <span class="tr-gl-p2 tt-mk-in @(g.P2 == p.Id ? "" : Model.Marks.Css(g.P2)) @(g.Winner == g.P2 ? "tr-w" : "") @(g.P2 == p.Id ? "tr-me" : "")"
+                                          @onclick="() => Toggle(g.P2)" @onclick:stopPropagation="true">@Model.NameOf(g.P2)</span>
+                                    <TtRating Value="g.Change2" Class="tr-gl-rc2" Placeholder="–" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+else if (_tab - 1 < Model.Structure.Stages.Count)
+{
+    var stage = Model.Structure.Stages[_tab - 1];
+
+    @if (_selected is int sel)
+    {
+        <div class="tr-selected">
+            Highlighted: <strong>@Model.NameOf(sel)</strong>
+            <button class="btn btn-sm btn-link py-0" @onclick="() => _selected = null">clear</button>
+        </div>
+    }
+
+    @if (stage is TsGroupStage gs)
+    {
+        <div class="tr-groups">
+            @foreach (var group in gs.Groups)
+            {
+                <TtGroupCrossTable Group="group" Model="Model" HighlightPlayerId="_selected" OnPlayerClick="ShowPlayer" />
+            }
+        </div>
+    }
+    else if (stage is TsKnockoutStage ks)
+    {
+        <div class="tr-trees">
+            @foreach (var tree in ks.Trees)
+            {
+                <TtBracketView Tree="tree" Model="Model" HighlightPlayerId="_selected" OnPlayerClick="ShowPlayer" />
+            }
+        </div>
+    }
+}
+
+@if (Model.Structure.Stages.Count > 0)
+{
+    <p class="tr-footnote">
+        Groups and brackets are rebuilt from the stored games (their order and results), so walkovers are missing
+        and very old tournaments may not be split perfectly.
+    </p>
+}
+
+@code {
+    [Parameter, EditorRequired] public TtTournamentResults Model { get; set; } = default!;
+    [Parameter, EditorRequired] public string BackUrl { get; set; } = "";
+
+    /// <summary>Tab to open first: 0 = participants, n = stage n (from ?stage=n).</summary>
+    [Parameter] public int InitialTab { get; set; }
+
+    int _tab;
+    string _sort = "points";
+    int? _selected;
+    int _modelId;
+
+    protected override void OnParametersSet()
+    {
+        if (_modelId == Model.Id) return;
+        _modelId  = Model.Id;
+        _tab      = InitialTab >= 0 && InitialTab <= Model.Structure.Stages.Count ? InitialTab : 0;
+        _selected = null;
+        _sort     = Model.Players.Values.Any(p => p.Points != null) ? "points" : "name";
+    }
+
+    static string StageTabTitle(TsStage s) => s.Title;
+
+    static string PlaceText(string place) => place.Contains('–') ? $"{place}." : place switch
+    {
+        "1" => "🥇 1.",
+        "2" => "🥈 2.",
+        "3" => "🥉 3.",
+        _   => $"{place}."
+    };
+
+    IEnumerable<TtTournamentPlayer> SortedPlayers() => _sort switch
+    {
+        "place"  => Model.Players.Values.OrderBy(p => p.FinalPlaceOrder).ThenByDescending(p => p.Points ?? -1),
+        "change" => Model.Players.Values.OrderByDescending(p => p.Change ?? int.MinValue).ThenBy(p => p.Name),
+        "name"   => Model.Players.Values.OrderBy(p => p.Name),
+        _        => Model.Players.Values.OrderByDescending(p => p.Points ?? -1).ThenBy(p => p.Name),
+    };
+
+    /// <summary>The player's games in playing order (= stored order).</summary>
+    IEnumerable<TtTournamentGame> GamesOf(int playerId) =>
+        Model.Games.Values.Where(g => g.Has(playerId)).OrderBy(g => g.Id);
+
+    void Toggle(int playerId) => _selected = _selected == playerId ? null : playerId;
+
+    /// <summary>Clicked in a group table / bracket: highlight the player there, or open their games when clicked again.</summary>
+    void ShowPlayer(int playerId)
+    {
+        if (_selected == playerId)
+            _tab = 0;   // second click: jump to their games
+        else
+            _selected = playerId;
+    }
+}

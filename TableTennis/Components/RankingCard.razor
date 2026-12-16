@@ -1,0 +1,122 @@
+@*
+    One player in a rankings list. Used by both /lgtf-tt/rankings and /lgtf-tt/rankings2
+    so the two pages look identical.
+
+    ┌────┬──────────────────────────────────┬────────┐
+    │ 12 │ Jānis Bērziņš ♂  [Inactive]  ✎   │  1532  │
+    │ ▲3 │ Prev #15 · Base 1480    (Details)│  pts   │
+    └────┴──────────────────────────────────┴────────┘
+    [ ChildContent - e.g. the admin edit panel, attached under the card ]
+*@
+
+<div class="rk-item">
+    <div class="rk-card @(Inactive ? "rk-inactive" : "") @(Expanded ? "rk-expanded" : "") @(Tools != null ? "rk-has-tools" : "") @TtMarks.CssOf(Mark)"
+         role="button" tabindex="0"
+         @onclick="OnClick"
+         @onkeydown="OnKeyDown">
+
+        <div class="rk-place @PlaceClass">
+            <span class="rk-place-num">@(Place > 0 ? Place : "—")</span>
+            @if (Movement != 0)
+            {
+                <span class="rk-move @(Movement > 0 ? "rk-up" : "rk-down")"
+                      title="@(Movement > 0 ? "Up" : "Down") @Math.Abs(Movement) place(s)">
+                    @(Movement > 0 ? "▲" : "▼")@Math.Abs(Movement)
+                </span>
+            }
+        </div>
+
+        <div class="rk-main">
+            <div class="rk-name">
+                <span class="rk-name-text">@Name</span>
+                @if (GenderSymbol != null)
+                {
+                    <span class="rk-gender rk-gender-@GenderKey" title="@GenderKey">@GenderSymbol</span>
+                }
+                @if (Inactive)
+                {
+                    <span class="rk-pill">Inactive</span>
+                }
+                @if (Actions != null)
+                {
+                    @* clicks/keys on actions must not also open the player *@
+                    <span class="rk-actions" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@Actions</span>
+                }
+            </div>
+            @if (Details != null)
+            {
+                <div class="rk-meta">@Details</div>
+            }
+        </div>
+
+        <div class="rk-points" title="@PointsLabel">
+            <span class="rk-points-num">@Points</span>
+            <span class="rk-points-label">@PointsLabel</span>
+        </div>
+
+        @if (Tools != null)
+        {
+            <div class="rk-tools" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@Tools</div>
+        }
+    </div>
+
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>Current place (0 or less = unknown, shown as —).</summary>
+    [Parameter] public int Place { get; set; }
+
+    /// <summary>Previous place; when both are known the card shows ▲/▼ movement.</summary>
+    [Parameter] public int? PreviousPlace { get; set; }
+
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public string? Gender { get; set; }
+    [Parameter] public bool Inactive { get; set; }
+    [Parameter] public int Points { get; set; }
+    [Parameter] public string PointsLabel { get; set; } = "pts";
+
+    /// <summary>Small secondary line under the name.</summary>
+    [Parameter] public RenderFragment? Details { get; set; }
+
+    /// <summary>Extra controls after the name (e.g. admin edit button). Clicks here don't trigger OnClick.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>Small controls in their own column at the right edge (e.g. follow / "me" buttons).</summary>
+    [Parameter] public RenderFragment? Tools { get; set; }
+
+    /// <summary>Friend (blue border) or the user himself (golden border).</summary>
+    [Parameter] public TtMark Mark { get; set; }
+
+    /// <summary>Rendered directly under the card (e.g. an inline edit panel).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Visually joins the card with the content below it.</summary>
+    [Parameter] public bool Expanded { get; set; }
+
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    int Movement => PreviousPlace is int prev && prev > 0 && Place > 0 ? prev - Place : 0;
+
+    string PlaceClass => Place switch
+    {
+        1 => "rk-gold",
+        2 => "rk-silver",
+        3 => "rk-bronze",
+        _ => ""
+    };
+
+    string GenderKey => Gender?.Trim().ToLowerInvariant() ?? "";
+
+    string? GenderSymbol => GenderKey switch
+    {
+        "male"   => "♂",
+        "female" => "♀",
+        _        => null
+    };
+
+    async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ") await OnClick.InvokeAsync();
+    }
+}

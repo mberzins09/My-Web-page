@@ -22,6 +22,8 @@ builder.Services.AddScoped<LgtfRankingService>();
 builder.Services.AddScoped<LgtfImportService>();
 builder.Services.AddScoped<AltRankingService>();
 builder.Services.AddScoped<LgtfAdminService>();
+builder.Services.AddScoped<LgtfTournamentService>();
+builder.Services.AddScoped<LgtfPlayerMarkService>();
 builder.Services.AddScoped<ForeignPointsService>();
 builder.Services.AddScoped<SuggestionService>();
 builder.Services.AddScoped<SurveyService>();
@@ -39,6 +41,7 @@ builder.Services.AddSingleton(new SecretSantaPairingGenerator());
 builder.Services.AddScoped<SecretSantaService>();
 builder.Services.AddTransient<TeamService>();
 builder.Services.AddHostedService<ApiScoreSyncService>();
+builder.Services.AddHostedService<LgtfWeeklyImportService>();   // LGTF imports every Tuesday 01:00 Riga time
 builder.Services.AddHttpClient();
 
 builder.Services.AddCascadingAuthenticationState();

@@ -24,23 +24,11 @@
             </NavLink>
         </div>
 
+        @* ── Prognozes ─────────────────────────────────────────────── *@
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="/cv">
-                📄 CV
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="/lgtf">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> LGTF Rankings
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <button class="nav-link btn btn-link text-start w-100 p-0"
-                    @onclick="TogglePrognozes">
-                <span class="bi bi-trophy-fill-nav-menu" aria-hidden="true"></span> Prognozes
-                <span>@(prognozesOpen ? "▲" : "▼")</span>
+            <button class="nav-link btn btn-link text-start w-100" @onclick="() => Toggle(ref prognozesOpen)">
+                Prognozes
+                <span class="nav-caret">@(prognozesOpen ? "▲" : "▼")</span>
             </button>
         </div>
 
@@ -48,7 +36,7 @@
         {
             @if (activeTournaments == null)
             {
-                <div class="nav-item px-4">
+                <div class="nav-item px-3 nav-l2">
                     <span class="nav-link text-muted" style="font-size:.85rem">Loading...</span>
                 </div>
             }
@@ -56,204 +44,214 @@
             {
                 @foreach (var t in activeTournaments)
                 {
-                    <div class="nav-item px-4">
+                    <div class="nav-item px-3 nav-l2">
                         <NavLink class="nav-link py-1 lh-sm" href="@($"/prognozes/{t.Slug}/leaderboard")">
                             @t.Icon @t.Name
                         </NavLink>
                     </div>
                 }
             }
-        }
 
-        <div class="nav-item px-3">
-            <button class="nav-link btn btn-link text-start w-100 p-0"
-            @onclick="TogglePrognozeArhivs">
-                <span class="bi bi-trophy-fill-nav-menu" aria-hidden="true"></span> Prognozes arhīvs
-                <span>@(prognozesArhivsOpen ? "▲" : "▼")</span>
-            </button>
-        </div>
-
-        @if (prognozesArhivsOpen)
-        {
-            <div class="nav-item px-4">
-                <NavLink class="nav-link py-1 lh-sm" href="@($"/prognozes/history")">
-                    📜 Tournament History
-                </NavLink>
+            <div class="nav-item px-3 nav-l2">
+                <button class="nav-link btn btn-link text-start w-100" @onclick="() => Toggle(ref prognozesArhivsOpen)">
+                    Prognozes arhīvs
+                    <span class="nav-caret">@(prognozesArhivsOpen ? "▲" : "▼")</span>
+                </button>
             </div>
 
-            if (archivedTournaments != null)
+            @if (prognozesArhivsOpen)
             {
-                @foreach (var t in archivedTournaments)
+                <div class="nav-item px-3 nav-l3">
+                    <NavLink class="nav-link py-1 lh-sm" href="/prognozes/history">
+                        📜 Tournament History
+                    </NavLink>
+                </div>
+
+                @if (archivedTournaments != null)
+                {
+                    @foreach (var t in archivedTournaments)
                     {
-                        <div class="nav-item px-4">
+                        <div class="nav-item px-3 nav-l3">
                             <NavLink class="nav-link py-1 lh-sm" href="@($"/prognozes/{t.Slug}/leaderboard")">
                                 @t.Icon @t.Name
                             </NavLink>
                         </div>
                     }
+                }
             }
         }
 
+        @* ── Table Tennis ──────────────────────────────────────────── *@
         <div class="nav-item px-3">
-            <button class="nav-link btn btn-link text-start w-100 p-0"
-                    @onclick="ToggleLatviaTT">
-                🏓 Latvia TT
-                <span>@(latviaTTOpen ? "▲" : "▼")</span>
+            <button class="nav-link btn btn-link text-start w-100" @onclick="() => Toggle(ref tableTennisOpen)">
+                Table Tennis
+                <span class="nav-caret">@(tableTennisOpen ? "▲" : "▼")</span>
             </button>
         </div>
 
-        @if (latviaTTOpen)
+        @if (tableTennisOpen)
         {
-            <div class="nav-item px-4">
-                <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt">
-                    🏆 Turnīri
-                </NavLink>
+            @* LGTF *@
+            <div class="nav-item px-3 nav-l2">
+                <button class="nav-link btn btn-link text-start w-100" @onclick="() => Toggle(ref lgtfOpen)">
+                    LGTF
+                    <span class="nav-caret">@(lgtfOpen ? "▲" : "▼")</span>
+                </button>
             </div>
-            <div class="nav-item px-4">
-                <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/h2h">
-                    ⚔️ H2H spēles
-                </NavLink>
+
+            @if (lgtfOpen)
+            {
+                <div class="nav-item px-3 nav-l3">
+                    <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/rankings">Rankings</NavLink>
+                </div>
+                <div class="nav-item px-3 nav-l3">
+                    <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt" Match="NavLinkMatch.All">Player Tournaments</NavLink>
+                </div>
+                <div class="nav-item px-3 nav-l3">
+                    <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/h2h">H2H games</NavLink>
+                </div>
+                <AuthorizeView Roles="Admin">
+                    <Authorized>
+                        <div class="nav-item px-3 nav-l3">
+                            <NavLink class="nav-link py-1 lh-sm nav-admin" href="/lgtf-tt/admin">Admin Tournaments</NavLink>
+                        </div>
+                    </Authorized>
+                </AuthorizeView>
+                <div class="nav-item px-3 nav-l3">
+                    <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/tournaments">Tournaments</NavLink>
+                </div>
+            }
+
+            @* Alternative *@
+            <div class="nav-item px-3 nav-l2">
+                <button class="nav-link btn btn-link text-start w-100" @onclick="() => Toggle(ref altOpen)">
+                    Alternative
+                    <span class="nav-caret">@(altOpen ? "▲" : "▼")</span>
+                </button>
             </div>
-            <div class="nav-item px-4">
-                <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/rankings">
-                   📱🏓 Rankings
-                </NavLink>
+
+            @if (altOpen)
+            {
+                <div class="nav-item px-3 nav-l3">
+                    <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/rankings2">Rankings</NavLink>
+                </div>
+                <div class="nav-item px-3 nav-l3">
+                    <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/alt" Match="NavLinkMatch.All">Player Tournaments</NavLink>
+                </div>
+                <div class="nav-item px-3 nav-l3">
+                    <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/alt/tournaments">Tournaments</NavLink>
+                </div>
+            }
+
+            @* My Local *@
+            <div class="nav-item px-3 nav-l2">
+                <button class="nav-link btn btn-link text-start w-100" @onclick="() => Toggle(ref localOpen)">
+                    My Local
+                    <span class="nav-caret">@(localOpen ? "▲" : "▼")</span>
+                </button>
             </div>
-            <AuthorizeView Roles="Admin">
-                <Authorized>
-                    <div class="nav-item px-4 mt-1">
-                        <NavLink class="nav-link" href="/lgtf-tt/admin" style="font-size:.88rem; opacity:.85">
-                            ⚙️ Tournaments
-                        </NavLink>
-                    </div>
-                </Authorized>
-            </AuthorizeView>
+
+            @if (localOpen)
+            {
+                <div class="nav-item px-3 nav-l3">
+                    <NavLink class="nav-link py-1 lh-sm" href="/tt-local" Match="NavLinkMatch.All">Tournaments</NavLink>
+                </div>
+                <AuthorizeView Roles="Admin">
+                    <Authorized>
+                        <div class="nav-item px-3 nav-l3">
+                            <NavLink class="nav-link py-1 lh-sm nav-admin" href="/tt-local/admin/players">Players</NavLink>
+                        </div>
+                        <div class="nav-item px-3 nav-l3">
+                            <NavLink class="nav-link py-1 lh-sm nav-admin" href="/tt-local/admin/seasons">Seasons</NavLink>
+                        </div>
+                    </Authorized>
+                </AuthorizeView>
+            }
         }
 
-        <div class="nav-item px-3">
-            <button class="nav-link btn btn-link text-start w-100 p-0"
-                    @onclick="ToggleAltTT">
-                📈 Alternative TT
-                <span>@(altTTOpen ? "▲" : "▼")</span>
-            </button>
-        </div>
-
-        @if (altTTOpen)
-        {
-            <div class="nav-item px-4">
-                <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/rankings2">
-                   📈 Alt. Rankings
-                </NavLink>
-            </div>
-            <div class="nav-item px-4">
-                <NavLink class="nav-link py-1 lh-sm" href="/lgtf-tt/alt">
-                   📈 Alt. Turnīri
-                </NavLink>
-            </div>
-            <div class="nav-item px-4">
-                <NavLink class="nav-link py-1 lh-sm" href="/tt-local">
-                    🏓 Local tournaments
-                </NavLink>
-            </div>
-            <AuthorizeView Roles="Admin">
-                <Authorized>
-                    <div class="nav-item px-4">
-                        <NavLink class="nav-link py-1 lh-sm" href="/tt-local/admin/players" style="font-size:.88rem; opacity:.85">
-                            ⚙️ Players
-                        </NavLink>
-                    </div>
-                    <div class="nav-item px-4">
-                        <NavLink class="nav-link py-1 lh-sm" href="/tt-local/admin/seasons" style="font-size:.88rem; opacity:.85">
-                            ⚙️ Seasons
-                        </NavLink>
-                    </div>
-                </Authorized>
-            </AuthorizeView>
-        }
-
+        @* ── Admin ─────────────────────────────────────────────────── *@
         <AuthorizeView Roles="Admin">
             <Authorized>
-                <div class="nav-item px-3 mt-1">
-                    <button class="nav-link btn btn-link text-start w-100 p-0"
-                            @onclick="ToggleAdmin">
+                <div class="nav-item px-3">
+                    <button class="nav-link btn btn-link text-start w-100" @onclick="() => Toggle(ref adminOpen)">
                         ⚙️ Admin
-                        <span>@(adminOpen ? "▲" : "▼")</span>
+                        <span class="nav-caret">@(adminOpen ? "▲" : "▼")</span>
                     </button>
                 </div>
 
                 @if (adminOpen)
                 {
-                    <div class="nav-item px-4">
-                        <NavLink class="nav-link py-1 lh-sm" href="/globaladmin">
-                            🗂️ Global Admin
-                        </NavLink>
+                    <div class="nav-item px-3 nav-l2">
+                        <NavLink class="nav-link py-1 lh-sm" href="/globaladmin">Global Admin</NavLink>
                     </div>
-                    <div class="nav-item px-4">
-                        <NavLink class="nav-link py-1 lh-sm" href="/aptauja/admin">
-                            📊 Aptaujas
-                        </NavLink>
+                    <div class="nav-item px-3 nav-l2">
+                        <NavLink class="nav-link py-1 lh-sm" href="/aptauja/admin">Aptaujas</NavLink>
                     </div>
-                    <div class="nav-item px-4">
-                        <NavLink class="nav-link py-1 lh-sm" href="/valstis">
-                            🌍 Valstis
-                        </NavLink>
+                    <div class="nav-item px-3 nav-l2">
+                        <NavLink class="nav-link py-1 lh-sm" href="/valstis">Valstis</NavLink>
                     </div>
-                    <div class="nav-item px-4">
-                        <NavLink class="nav-link py-1 lh-sm" href="/secret-santa">
-                            🎅 Secret Santa
-                        </NavLink>
+                    <div class="nav-item px-3 nav-l2">
+                        <NavLink class="nav-link py-1 lh-sm" href="/secret-santa">Secret Santa</NavLink>
                     </div>
                 }
             </Authorized>
         </AuthorizeView>
 
+        @* ── Games ─────────────────────────────────────────────────── *@
         <div class="nav-item px-3">
-            <button class="nav-link btn btn-link text-start w-100 p-0"
-                    @onclick="ToggleGames">
-                🎮 Games
-                <span>@(gamesOpen ? "▲" : "▼")</span>
+            <button class="nav-link btn btn-link text-start w-100" @onclick="() => Toggle(ref gamesOpen)">
+                Games
+                <span class="nav-caret">@(gamesOpen ? "▲" : "▼")</span>
             </button>
         </div>
 
         @if (gamesOpen)
         {
-            <div class="nav-item px-4">
-                <NavLink class="nav-link py-1 lh-sm" href="/tetris">
-                    🧱 Tetris
-                </NavLink>
+            <div class="nav-item px-3 nav-l2">
+                <NavLink class="nav-link py-1 lh-sm" href="/tetris">Tetris</NavLink>
             </div>
         }
 
-        <div class="nav-item px-3 mt-2">
-            <NavLink class="nav-link" href="/ieteikumi">
-                💡 Ieteikumi
-            </NavLink>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="/ieteikumi">Ieteikumi</NavLink>
         </div>
     </nav>
 </div>
 
 @code {
-    bool prognozesOpen = false;
-    bool latviaTTOpen  = false;
-    bool altTTOpen     = false;
-    bool gamesOpen     = false;
-    bool adminOpen     = false;
+    bool prognozesOpen       = false;
+    bool prognozesArhivsOpen = false;
+    bool tableTennisOpen     = false;
+    bool lgtfOpen            = false;
+    bool altOpen             = false;
+    bool localOpen           = false;
+    bool gamesOpen           = false;
+    bool adminOpen           = false;
     bool _restoreNavAfterRender = false;
     List<Tournament>? activeTournaments;
     List<Tournament>? archivedTournaments;
-    bool prognozesArhivsOpen = false;
     ElementReference toggleRef;
 
     protected override async Task OnInitializedAsync()
     {
-        prognozesOpen = Nav.Uri.Contains("/prognozes/");
-        latviaTTOpen  = Nav.Uri.Contains("/lgtf-tt") && !Nav.Uri.Contains("/lgtf-tt/rankings2") && !Nav.Uri.Contains("/lgtf-tt/alt");
-        altTTOpen = Nav.Uri.Contains("/lgtf-tt/rankings2") || Nav.Uri.Contains("/lgtf-tt/alt") || Nav.Uri.Contains("/tt-local");
-        gamesOpen     = Nav.Uri.Contains("/tetris");
-        adminOpen     = Nav.Uri.Contains("/globaladmin") || Nav.Uri.Contains("/aptauja/admin") || Nav.Uri.Contains("/valstis");
+        var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].ToLowerInvariant();
+
+        altOpen         = path.StartsWith("/lgtf-tt/rankings2") || path.StartsWith("/lgtf-tt/alt");
+        lgtfOpen        = path.StartsWith("/lgtf-tt") && !altOpen;
+        localOpen       = path.StartsWith("/tt-local");
+        tableTennisOpen = lgtfOpen || altOpen || localOpen;
+        prognozesOpen   = path.StartsWith("/prognozes/");
+        gamesOpen       = path.StartsWith("/tetris");
+        adminOpen       = path.StartsWith("/globaladmin") || path.StartsWith("/aptauja/admin")
+                       || path.StartsWith("/valstis") || path.StartsWith("/secret-santa");
+
         var all = await GameService.GetAllTournamentsAsync();
-        activeTournaments = all.Where(t => t.IsActive).ToList();
+        activeTournaments   = all.Where(t => t.IsActive).ToList();
         archivedTournaments = all.Where(t => !t.IsActive).ToList();
+
+        prognozesArhivsOpen = path.StartsWith("/prognozes/history")
+                           || archivedTournaments.Any(t => path.StartsWith($"/prognozes/{t.Slug}/".ToLowerInvariant()));
+
         Nav.LocationChanged += OnLocationChanged;
     }
 
@@ -272,39 +270,9 @@
         }
     }
 
-    void TogglePrognozes()
+    void Toggle(ref bool section)
     {
-        prognozesOpen = !prognozesOpen;
-        _restoreNavAfterRender = true;
-    }
-
-    void TogglePrognozeArhivs()
-    {
-        prognozesArhivsOpen = !prognozesArhivsOpen;
-        _restoreNavAfterRender = true;
-    }
-
-    void ToggleLatviaTT()
-    {
-        latviaTTOpen = !latviaTTOpen;
-        _restoreNavAfterRender = true;
-    }
-
-    void ToggleAltTT()
-    {
-        altTTOpen = !altTTOpen;
-        _restoreNavAfterRender = true;
-    }
-
-    void ToggleGames()
-    {
-        gamesOpen = !gamesOpen;
-        _restoreNavAfterRender = true;
-    }
-
-    void ToggleAdmin()
-    {
-        adminOpen = !adminOpen;
+        section = !section;
         _restoreNavAfterRender = true;
     }
 

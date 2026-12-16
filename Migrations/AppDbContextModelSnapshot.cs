@@ -699,6 +699,29 @@ namespace MartinsWeb.Migrations
                     b.ToTable("LgtfEntries");
                 });
 
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.LgtfPlayerMark", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "PlayerId")
+                        .IsUnique();
+
+                    b.ToTable("LgtfPlayerMarks");
+                });
+
             modelBuilder.Entity("MartinsWeb.TableTennis.Models.PlayerTT", b =>
                 {
                     b.Property<int>("Id")
@@ -1108,6 +1131,17 @@ namespace MartinsWeb.Migrations
                     b.Navigation("Player2");
 
                     b.Navigation("Tournament");
+                });
+
+            modelBuilder.Entity("MartinsWeb.TableTennis.Models.LgtfPlayerMark", b =>
+                {
+                    b.HasOne("MartinsWeb.Common.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MartinsWeb.TableTennis.Models.PlayerTT", b =>

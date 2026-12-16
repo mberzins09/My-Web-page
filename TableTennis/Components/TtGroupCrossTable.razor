@@ -1,0 +1,87 @@
+@*
+    Group cross table, like the RankingApp event results:
+        Nr | Player | 1 | 2 | 3 | ... | Points | Place
+    Each cell = the row player's game against the column player:
+        group points (2 win / 1 loss), score (green win / red loss), rating change.
+    A result carried over from an earlier group stage is marked with *.
+*@
+
+@{
+    var rows = Group.Standings;
+    int n = rows.Count;
+}
+
+<div class="gx-wrap">
+    <div class="gx-title">@Group.Name</div>
+    <div class="gx-scroll">
+        <div class="gx-grid" style="grid-template-columns: 34px 170px repeat(@n, 62px) 54px 48px">
+            <div class="gx-h">Nr.</div>
+            <div class="gx-h gx-h-name">Player</div>
+            @for (int c = 1; c <= n; c++)
+            {
+                <div class="gx-h">@c</div>
+            }
+            <div class="gx-h gx-h-strong">Points</div>
+            <div class="gx-h gx-h-strong">Place</div>
+
+            @for (int r = 0; r < n; r++)
+            {
+                var row = rows[r];
+                bool hl = row.PlayerId == HighlightPlayerId;
+
+                <div class="gx-c gx-nr @(hl ? "gx-hl" : "")">@(r + 1).</div>
+                <div class="gx-c gx-name @(hl ? "gx-hl" : "") tt-mk-in @Model.Marks.Css(row.PlayerId)" title="@Model.NameOf(row.PlayerId)"
+                     @onclick="() => OnPlayerClick.InvokeAsync(row.PlayerId)">
+                    @Model.NameOf(row.PlayerId)
+                </div>
+
+                @for (int c = 0; c < n; c++)
+                {
+                    var col = rows[c];
+                    if (c == r)
+                    {
+                        <div class="gx-c gx-self"></div>
+                        continue;
+                    }
+
+                    var ts   = Group.GameBetween(row.PlayerId, col.PlayerId);
+                    var game = ts == null ? null : Model.Game(ts.Id);
+                    bool cellHl = hl || col.PlayerId == HighlightPlayerId;
+
+                    @if (ts == null)
+                    {
+                        <div class="gx-c @(cellHl ? "gx-hl-soft" : "")"></div>
+                    }
+                    else
+                    {
+                        bool me1   = ts.P1 == row.PlayerId;
+                        int  mine  = me1 ? ts.S1 : ts.S2;
+                        int  theirs = me1 ? ts.S2 : ts.S1;
+                        bool won   = mine > theirs;
+                        bool carried = Group.IsCarriedOver(ts);
+
+                        <div class="gx-c gx-game @(cellHl ? "gx-hl-soft" : "")"
+                             title="@(carried ? "Result carried over from an earlier group stage" : null)">
+                            <span class="gx-pts">@(won ? 2 : 1)</span>
+                            <span class="gx-score @(won ? "gx-win" : "gx-loss")">@mine:@theirs@(carried ? "*" : "")</span>
+                            @if (!carried)
+                            {
+                                <TtRating Value="game?.ChangeOf(row.PlayerId)" Class="gx-rc" />
+                            }
+                        </div>
+                    }
+                }
+
+                <div class="gx-c gx-big @(hl ? "gx-hl" : "")">@row.Points</div>
+                <div class="gx-c gx-big @(hl ? "gx-hl" : "")">@row.Place</div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TsGroup Group { get; set; } = default!;
+    [Parameter, EditorRequired] public TtTournamentResults Model { get; set; } = default!;
+    [Parameter] public int? HighlightPlayerId { get; set; }
+    [Parameter] public EventCallback<int> OnPlayerClick { get; set; }
+}

@@ -1,0 +1,100 @@
+@*
+    Summary + pagination bar shown above a rankings list.
+    "Showing 101–200 of 1 234 players"        ‹  1 … 4 5 [6] 7 8 … 13  ›   Page [6] / 13
+*@
+
+<div class="rk-pager-bar">
+    <div class="rk-pager-summary">
+        @if (Summary != null)
+        {
+            @Summary
+        }
+        else if (TotalItems > 0)
+        {
+            <span>Showing <strong>@From–@To</strong> of <strong>@TotalItems.ToString("N0")</strong> @ItemName</span>
+        }
+    </div>
+
+    @if (PageCount > 1)
+    {
+        <nav class="rk-pager" aria-label="Pages">
+            <button type="button" class="rk-page rk-page-arrow" title="Previous page"
+                    disabled="@(CurrentPage <= 0)" @onclick="() => Go(CurrentPage - 1)">‹</button>
+
+            @foreach (var pg in PageNumbers())
+            {
+                if (pg < 0)
+                {
+                    <span class="rk-page-gap">…</span>
+                }
+                else
+                {
+                    var target = pg;
+                    <button type="button" class="rk-page @(target == CurrentPage ? "rk-page-active" : "")"
+                            aria-current="@(target == CurrentPage ? "page" : null)"
+                            @onclick="() => Go(target)">@(target + 1)</button>
+                }
+            }
+
+            <button type="button" class="rk-page rk-page-arrow" title="Next page"
+                    disabled="@(CurrentPage >= PageCount - 1)" @onclick="() => Go(CurrentPage + 1)">›</button>
+        </nav>
+
+        <form class="rk-goto" @onsubmit="GoTyped">
+            <label for="@_inputId">Page</label>
+            <input id="@_inputId" type="number" min="1" max="@PageCount" @bind="_typed" />
+            <span>/ @PageCount</span>
+        </form>
+    }
+</div>
+
+@code {
+    /// <summary>0-based index of the current page.</summary>
+    [Parameter] public int CurrentPage { get; set; }
+
+    /// <summary>Number of pages (not the last index).</summary>
+    [Parameter] public int PageCount { get; set; }
+
+    [Parameter] public int TotalItems { get; set; }
+    [Parameter] public int PageSize { get; set; } = 100;
+    [Parameter] public string ItemName { get; set; } = "players";
+
+    /// <summary>Replaces the default "Showing x–y of z" text (e.g. search results).</summary>
+    [Parameter] public RenderFragment? Summary { get; set; }
+
+    /// <summary>Called with the new 0-based page index.</summary>
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+
+    readonly string _inputId = "rk-goto-" + Guid.NewGuid().ToString("N")[..8];
+    int _typed = 1;
+
+    int From => CurrentPage * PageSize + 1;
+    int To   => Math.Min((CurrentPage + 1) * PageSize, TotalItems);
+
+    protected override void OnParametersSet() => _typed = CurrentPage + 1;
+
+    async Task Go(int page)
+    {
+        page = Math.Clamp(page, 0, Math.Max(0, PageCount - 1));
+        if (page != CurrentPage) await PageChanged.InvokeAsync(page);
+    }
+
+    Task GoTyped() => Go(_typed - 1);
+
+    /// <summary>First, last and a window of ±2 around the current page; -1 marks a gap (…).</summary>
+    IEnumerable<int> PageNumbers()
+    {
+        int last = PageCount - 1;
+        var visible = new SortedSet<int> { 0, last };
+        for (int i = Math.Max(0, CurrentPage - 2); i <= Math.Min(last, CurrentPage + 2); i++)
+            visible.Add(i);
+
+        int prev = -1;
+        foreach (int pg in visible)
+        {
+            if (pg - prev > 1) yield return -1;
+            yield return pg;
+            prev = pg;
+        }
+    }
+}

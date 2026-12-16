@@ -1,0 +1,9 @@
+.tt-rc {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.tt-rc-up   { color: #75b798; }
+.tt-rc-down { color: #ea868f; }
+.tt-rc-zero { color: #8f969d; }

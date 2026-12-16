@@ -1,0 +1,170 @@
+@*
+    List of tournaments for one month (‹ › to step months), or a name search over all of them.
+    Chips for the days that have tournaments filter the month to one day.
+    The logged-in user's friends / himself are highlighted on the tournaments they played.
+    The selection lives in the URL (?year=&month=&day=&q=) so the browser Back button returns to it.
+*@
+@inject LgtfTournamentService Svc
+@inject NavigationManager Nav
+@inject LgtfPlayerMarkService MarkSvc
+
+<div class="rk-toolbar tp-toolbar">
+    <div class="rk-toolbar-row">
+        <div class="tp-month">
+            <button class="tp-arrow" title="Previous month" disabled="@Searching" @onclick="() => Step(-1)">‹</button>
+            <select class="form-select form-select-sm" aria-label="Month" disabled="@Searching" value="@Month" @onchange="OnMonth">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    <option value="@m">@System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m)</option>
+                }
+            </select>
+            <select class="form-select form-select-sm" aria-label="Year" disabled="@Searching" value="@Year" @onchange="OnYear">
+                @for (int y = DateTime.Today.Year; y >= 2013; y--)
+                {
+                    <option value="@y">@y</option>
+                }
+            </select>
+            <button class="tp-arrow" title="Next month" disabled="@(Searching || IsCurrentMonth)" @onclick="() => Step(1)">›</button>
+        </div>
+    </div>
+    <div class="rk-search">
+        <input class="form-control" placeholder="Search all tournaments by name…" value="@_query" @oninput="OnSearch" />
+    </div>
+</div>
+
+@if (_loading)
+{
+    <div class="rk-empty"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
+}
+else if (_items.Count == 0)
+{
+    <div class="rk-empty">No tournaments @(Searching ? $"matching \"{Query}\"" : "in this month").</div>
+}
+else
+{
+    @if (!Searching)
+    {
+        <div class="tp-days" role="group" aria-label="Filter by day">
+            <button class="tp-day-chip @(Day == null ? "active" : "")" @onclick="() => GoDay(null)">All</button>
+            @foreach (var d in _items.GroupBy(t => t.Date.Day).OrderBy(g => g.Key))
+            {
+                int day = d.Key;
+                var mark = d.Max(t => t.Mark);
+                <button class="tp-day-chip @(Day == day ? "active" : "") @(mark == TtMark.Me ? "tp-day-me" : mark == TtMark.Friend ? "tp-day-friend" : "")"
+                        title="@d.Count() tournament(s) on @(new DateTime(Year, Month, day).ToString("dddd d MMM", System.Globalization.CultureInfo.InvariantCulture))"
+                        @onclick="() => GoDay(Day == day ? null : day)">
+                    <span class="tp-day-num">@day</span>
+                    <span class="tp-day-cnt">@d.Count()</span>
+                </button>
+            }
+        </div>
+    }
+
+    var shown = Shown;
+    <div class="tp-count">@shown.Count tournament(s)@(_items.Count == 200 ? " (first 200)" : "")</div>
+    <div class="tp-list">
+        @foreach (var t in shown)
+        {
+            <a class="tp-card @TtMarks.CssOf(t.Mark)" href="@DetailUrl(t.Id)">
+                <div class="tp-date">
+                    <span class="tp-day">@t.Date.Day</span>
+                    <span class="tp-mon">@t.Date.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)</span>
+                </div>
+                <div class="tp-main">
+                    <div class="tp-name" title="@t.Name">@t.Name</div>
+                    <div class="tp-meta">
+                        @if (Searching) { <span>@t.Date.Year</span> }
+                        <span>@t.Players players</span>
+                        <span>@t.Games games</span>
+                        @if (t.EventType != "singles") { <span class="tp-type">@t.EventType</span> }
+                    </div>
+                    @if (t.Marked.Count > 0)
+                    {
+                        <div class="tp-marked">
+                            @foreach (var m in t.Marked)
+                            {
+                                <span class="tp-mk @(m.Mark == TtMark.Me ? "tp-mk-me" : "tp-mk-friend")">@(m.Mark == TtMark.Me ? "★ " : "")@m.Name</span>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="tp-coef" title="Tournament coefficient">×@t.Coef.ToString("0.##")</div>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string BasePath { get; set; } = "";
+    [Parameter] public int Year { get; set; }
+    [Parameter] public int Month { get; set; }
+    [Parameter] public string? Query { get; set; }
+    [Parameter] public int? Day { get; set; }
+
+    List<TtTournamentListItem> _items = [];
+    bool _loading = true;
+    string _query = "";
+    string? _loadedKey;
+    CancellationTokenSource? _searchCts;
+
+    bool Searching => !string.IsNullOrWhiteSpace(Query);
+    List<TtTournamentListItem> Shown => Searching || Day is not int d ? _items : _items.Where(t => t.Date.Day == d).ToList();
+
+    bool IsCurrentMonth => Year == DateTime.Today.Year && Month == DateTime.Today.Month;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _query = Query ?? "";
+        string key = $"{Year}-{Month}-{Query}";
+        if (key == _loadedKey) return;
+        _loadedKey = key;
+
+        _loading = true;
+        _items = await Svc.ListAsync(Year, Month, Query);
+        await Svc.AddMarkedPlayersAsync(_items, await MarkSvc.GetAsync());
+        _loading = false;
+    }
+
+    string ListUrl(int year, int month, string? q, int? day = null) => Nav.GetUriWithQueryParameters(BasePath, new Dictionary<string, object?>
+    {
+        ["year"]  = year,
+        ["month"] = month,
+        ["day"]   = day,
+        ["q"]     = string.IsNullOrWhiteSpace(q) ? null : q.Trim(),
+    });
+
+    string DetailUrl(int id) => Nav.GetUriWithQueryParameters(BasePath, new Dictionary<string, object?>
+    {
+        ["id"]    = id,
+        ["year"]  = Year,
+        ["month"] = Month,
+        ["day"]   = Searching ? null : Day,
+        ["q"]     = Searching ? Query : null,
+    });
+
+    void Go(int year, int month, string? q) => Nav.NavigateTo(ListUrl(year, month, q), replace: true);
+
+    void GoDay(int? day) => Nav.NavigateTo(ListUrl(Year, Month, null, day), replace: true);
+
+    void Step(int delta)
+    {
+        var d = new DateTime(Year, Month, 1).AddMonths(delta);
+        Go(d.Year, d.Month, null);
+    }
+
+    void OnMonth(ChangeEventArgs e) { if (int.TryParse(e.Value?.ToString(), out var m)) Go(Year, m, null); }
+    void OnYear(ChangeEventArgs e)  { if (int.TryParse(e.Value?.ToString(), out var y)) Go(y, Month, null); }
+
+    async Task OnSearch(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? "";
+        _searchCts?.Cancel();
+        var cts = _searchCts = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(350, cts.Token);
+            Go(Year, Month, _query.Trim().Length >= 2 ? _query : null);
+        }
+        catch (TaskCanceledException) { }
+    }
+}

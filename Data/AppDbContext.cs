@@ -15,6 +15,7 @@ namespace MartinsWeb.Data
         public DbSet<PredictionsHistory> PredictionsHistories { get; set; } = null!;
         public DbSet<PredictionsHistoryEntry> PredictionsHistoryEntries { get; set; } = null!;
         public DbSet<LgtfEntry> LgtfEntries { get; set; } = null!;
+        public DbSet<LgtfPlayerMark> LgtfPlayerMarks { get; set; } = null!;
         public DbSet<ApiSportsConfig> ApiSportsConfigs { get; set; }
         public DbSet<ApiTeamMapping> ApiTeamMappings { get; set; }
         public DbSet<ApiSyncLog> ApiSyncLogs { get; set; }
@@ -139,6 +140,14 @@ namespace MartinsWeb.Data
 
                 // One ranking per country/sport/year
                 e.HasIndex(r => new { r.CountryId, r.Sport, r.Year }).IsUnique();
+            });
+
+            // ── LGTF friends / "me" marks ────────────────────────────────────
+            modelBuilder.Entity<LgtfPlayerMark>(e =>
+            {
+                e.HasIndex(m => new { m.UserId, m.PlayerId }).IsUnique();
+                e.HasOne(m => m.User).WithMany()
+                 .HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
             });
 
             // ── Local table tennis ───────────────────────────────────────────

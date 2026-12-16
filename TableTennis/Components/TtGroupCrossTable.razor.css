@@ -1,0 +1,92 @@
+.gx-wrap {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.gx-title {
+    margin-bottom: .35rem;
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.gx-scroll {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: rgba(33,37,41,.92);
+    width: fit-content;
+    max-width: 100%;
+}
+
+.gx-grid {
+    display: grid;
+    color: #dee2e6;
+    font-size: .8rem;
+}
+
+.gx-h,
+.gx-c {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid rgba(255,255,255,.07);
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    min-height: 30px;
+}
+
+.gx-h {
+    background: rgba(255,255,255,.08);
+    color: #adb5bd;
+    font-size: .72rem;
+    font-weight: 600;
+    padding: 4px 2px;
+}
+
+.gx-h-name   { justify-content: flex-start; padding-left: 10px; }
+.gx-h-strong { color: #dee2e6; }
+
+.gx-c { min-height: 58px; }
+
+.gx-nr { color: #8f969d; font-size: .75rem; }
+
+.gx-name {
+    justify-content: flex-start;
+    padding: 0 10px;
+    font-weight: 600;
+    font-size: .84rem;
+    color: #f1f3f5;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    display: block;
+    line-height: 58px;
+    cursor: pointer;
+}
+
+.gx-name:hover { color: #9ec5fe; text-decoration: underline; }
+
+.gx-self { background: rgba(255,255,255,.08); }
+
+.gx-game {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.15;
+}
+
+.gx-pts   { font-size: .68rem; color: #8f969d; }
+.gx-score { font-size: .92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gx-win   { color: #75b798; }
+.gx-loss  { color: #ea868f; }
+
+::deep .gx-rc { font-size: .7rem; }
+
+.gx-big {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+/* Selected player: his row strong, his column soft */
+.gx-hl      { background: rgba(255,255,255,.14); }
+.gx-hl.gx-name { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.gx-hl-soft { background: rgba(255,255,255,.06); }

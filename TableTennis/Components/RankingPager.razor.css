@@ -1,0 +1,104 @@
+.rk-pager-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem .75rem;
+    margin-bottom: .6rem;
+}
+
+.rk-pager-summary {
+    font-size: .82rem;
+    color: #495057;
+}
+
+/* ── Page buttons: one rounded "pill" group ────────────────────────── */
+.rk-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.85);
+    border: 1px solid rgba(0,0,0,.08);
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    margin-left: auto;
+}
+
+.rk-page {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 .55rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #343a40;
+    font-size: .85rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background .12s, color .12s;
+}
+
+.rk-page:hover:not(:disabled):not(.rk-page-active) {
+    background: rgba(13,110,253,.1);
+    color: #0d6efd;
+}
+
+.rk-page:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.rk-page-arrow {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.rk-page-active {
+    background: linear-gradient(135deg, #1b6ec2, #0d6efd);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(13,110,253,.35);
+    cursor: default;
+}
+
+.rk-page-gap {
+    padding: 0 .2rem;
+    color: #adb5bd;
+    font-size: .85rem;
+}
+
+/* ── "Page [ n ] / N" jump box ─────────────────────────────────────── */
+.rk-goto {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .8rem;
+    color: #495057;
+}
+
+.rk-goto label { margin: 0; }
+
+.rk-goto input {
+    width: 58px;
+    height: 32px;
+    padding: 0 .4rem;
+    border: 1px solid rgba(0,0,0,.15);
+    border-radius: 8px;
+    background: rgba(255,255,255,.9);
+    text-align: center;
+    font-size: .85rem;
+}
+
+.rk-goto input:focus {
+    outline: none;
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 .2rem rgba(13,110,253,.2);
+}
+
+@media (max-width: 576px) {
+    .rk-pager-summary { width: 100%; }
+    .rk-pager { margin-left: 0; }
+    .rk-page { min-width: 28px; height: 28px; padding: 0 .4rem; font-size: .8rem; }
+    .rk-goto { margin-left: auto; }
+}

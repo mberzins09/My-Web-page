@@ -1,0 +1,65 @@
+@page "/lgtf-tt/alt/tournaments"
+@rendermode InteractiveServer
+@inject LgtfTournamentService Svc
+@inject LgtfPlayerMarkService MarkSvc
+
+<PageTitle>@(_model?.Name ?? "Alternative Tournaments")</PageTitle>
+
+<div class="rk-wrap" style="max-width:none">
+    @if (Id is int id && id > 0)
+    {
+        @if (_loading)
+        {
+            <div class="rk-empty"><span class="spinner-border spinner-border-sm me-2"></span>Loading tournament…</div>
+        }
+        else if (_model == null)
+        {
+            <div class="rk-empty">Tournament not found. <a href="@BackUrl">Back to the list</a></div>
+        }
+        else
+        {
+            <TournamentResultsView Model="_model" BackUrl="@BackUrl" InitialTab="@(Stage ?? 0)" />
+        }
+    }
+    else
+    {
+        <div class="rk-head">
+            <h3>Alternative Tournaments</h3>
+            <p>Groups, play-off brackets and every game of a tournament, with the alternative (Elo-style) ranking change for each game.</p>
+        </div>
+        <TournamentPicker BasePath="/lgtf-tt/alt/tournaments" Year="ListYear" Month="ListMonth" Query="@Q" Day="ValidDay" />
+    }
+</div>
+
+@code {
+    const TtRankingKind Kind = TtRankingKind.Alternative;
+
+    [SupplyParameterFromQuery(Name = "id")]    public int?    Id    { get; set; }
+    [SupplyParameterFromQuery(Name = "year")]  public int?    Year  { get; set; }
+    [SupplyParameterFromQuery(Name = "month")] public int?    Month { get; set; }
+    [SupplyParameterFromQuery(Name = "day")]   public int?    Day   { get; set; }
+    [SupplyParameterFromQuery(Name = "q")]     public string? Q     { get; set; }
+    [SupplyParameterFromQuery(Name = "stage")] public int?    Stage { get; set; }
+
+    TtTournamentResults? _model;
+    bool _loading;
+    int? _loadedId;
+
+    int ListYear  => Year  is int y && y >= 2013 ? y : DateTime.Today.Year;
+    int ListMonth => Month is int m && m is >= 1 and <= 12 ? m : DateTime.Today.Month;
+    int? ValidDay => Day is int d && d >= 1 && d <= DateTime.DaysInMonth(ListYear, ListMonth) ? d : null;
+
+    string BackUrl => $"/lgtf-tt/alt/tournaments?year={ListYear}&month={ListMonth}" + (ValidDay is int d ? $"&day={d}" : "") + (string.IsNullOrWhiteSpace(Q) ? "" : $"&q={Uri.EscapeDataString(Q)}");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id is not int id || id <= 0) { _model = null; _loadedId = null; return; }
+        if (_loadedId == id) return;
+
+        _loadedId = id;
+        _loading  = true;
+        _model    = await Svc.GetAsync(id, Kind);
+        if (_model != null) _model.Marks = await MarkSvc.GetAsync();
+        _loading  = false;
+    }
+}

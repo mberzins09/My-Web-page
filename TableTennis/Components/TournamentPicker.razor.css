@@ -1,0 +1,163 @@
+.tp-toolbar { max-width: 780px; }
+
+.tp-month {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+}
+
+.tp-arrow {
+    width: 32px;
+    height: 31px;
+    border: 1px solid rgba(0,0,0,.12);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 1.1rem;
+    line-height: 1;
+    color: #343a40;
+}
+
+.tp-arrow:hover:not(:disabled) { background: rgba(13,110,253,.08); color: #0d6efd; }
+.tp-arrow:disabled { opacity: .35; }
+
+.tp-count {
+    margin-bottom: .5rem;
+    font-size: .82rem;
+    color: #495057;
+}
+
+.tp-list {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    max-width: 780px;
+}
+
+.tp-card {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: .8rem;
+    padding: .5rem .85rem .5rem .5rem;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    background: rgba(33,37,41,.9);
+    color: #dee2e6;
+    text-decoration: none;
+    transition: background .15s, border-color .15s, transform .15s;
+}
+
+.tp-card:hover {
+    background: rgba(52,58,64,.96);
+    border-color: rgba(255,255,255,.3);
+    transform: translateY(-1px);
+    color: #dee2e6;
+}
+
+.tp-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: .2rem 0;
+    border-radius: 8px;
+    background: rgba(255,255,255,.08);
+    line-height: 1.1;
+}
+
+.tp-day { font-size: 1.05rem; font-weight: 700; color: #fff; }
+.tp-mon { font-size: .62rem; text-transform: uppercase; letter-spacing: .05em; color: #adb5bd; }
+
+.tp-main { min-width: 0; }
+
+.tp-name {
+    font-weight: 600;
+    font-size: .9rem;
+    color: #f1f3f5;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tp-meta {
+    display: flex;
+    gap: .75rem;
+    font-size: .74rem;
+    color: #adb5bd;
+}
+
+.tp-type {
+    padding: 0 .4rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,.12);
+}
+
+.tp-coef {
+    font-weight: 700;
+    font-size: .85rem;
+    color: #ffda6a;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Days with tournaments ────────────────────────────────────────── */
+.tp-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+    max-width: 780px;
+    margin-bottom: .6rem;
+}
+
+.tp-day-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .25rem;
+    min-width: 38px;
+    justify-content: center;
+    padding: .2rem .5rem;
+    border: 1px solid rgba(0,0,0,.12);
+    border-radius: 8px;
+    background: #fff;
+    color: #343a40;
+    font-size: .82rem;
+    line-height: 1.3;
+}
+
+.tp-day-chip:hover  { background: rgba(13,110,253,.08); color: #0d6efd; }
+.tp-day-chip.active { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+
+.tp-day-num { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tp-day-cnt {
+    font-size: .66rem;
+    font-weight: 600;
+    opacity: .7;
+}
+
+/* a day where a friend / you played */
+.tp-day-friend { border-color: #3d8bfd; box-shadow: inset 0 -2px 0 #3d8bfd; }
+.tp-day-me     { border-color: #ffc107; box-shadow: inset 0 -2px 0 #ffc107; }
+
+/* ── Friends / me who played ──────────────────────────────────────── */
+.tp-marked {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-top: .25rem;
+}
+
+.tp-mk {
+    padding: 0 .45rem;
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 600;
+}
+
+.tp-mk-friend { background: rgba(61,139,253,.2); color: #9ec5fe; }
+.tp-mk-me     { background: rgba(255,193,7,.2);  color: #ffda6a; }
+
+/* ── Mobile: the whole name, on as many lines as it needs ─────────── */
+@media (max-width: 576px) {
+    .tp-card { grid-template-columns: 42px minmax(0, 1fr) auto; column-gap: .55rem; padding: .45rem .6rem .45rem .45rem; }
+    .tp-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; font-size: .88rem; }
+    .tp-meta { flex-wrap: wrap; gap: .1rem .6rem; }
+    .tp-coef { font-size: .78rem; align-self: start; padding-top: .15rem; }
+}

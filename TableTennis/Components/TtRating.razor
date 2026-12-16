@@ -1,0 +1,18 @@
+@* Rating change "+12" / "-5" / "0", green / red / faint. Renders Placeholder (or nothing) when unknown. *@
+@if (Value is int v)
+{
+    <span class="tt-rc @(v > 0 ? "tt-rc-up" : v < 0 ? "tt-rc-down" : "tt-rc-zero") @Class">@Format(v)</span>
+}
+else if (Placeholder is not null)
+{
+    <span class="tt-rc tt-rc-zero @Class">@Placeholder</span>
+}
+
+@code {
+    [Parameter] public int? Value { get; set; }
+    [Parameter] public string? Class { get; set; }
+    /// <summary>Shown when Value is null, so fixed-column layouts keep their cells.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    public static string Format(int v) => v > 0 ? $"+{v}" : v.ToString();
+}
