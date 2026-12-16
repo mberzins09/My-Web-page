@@ -203,3 +203,6 @@ Thumbs.db
 *.db-wal
 *.db-shm
 *.sqlite
+
+# Local secrets (SMTP password, Secret Santa participants) - repo is public
+appsettings.Secrets.json

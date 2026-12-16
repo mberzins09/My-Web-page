@@ -1,0 +1,363 @@
+@page "/lgtf-tt/rankings"
+@rendermode InteractiveServer
+@inject LgtfRankingService RankingService
+@inject AuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav
+
+<h3>🏓 Latvia TT Rankings</h3>
+
+@* ── Filters ─────────────────────────────────────────────────────────────── *@
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+
+    <div class="btn-group" role="group" aria-label="Gender filter">
+        <button class="btn btn-sm @(selectedGender == "all"    ? "btn-primary" : "btn-outline-primary")"
+                disabled="@showForeigns"
+                @onclick='() => SetGender("all")'>All</button>
+        <button class="btn btn-sm @(selectedGender == "male"   ? "btn-primary" : "btn-outline-primary")"
+                disabled="@showForeigns"
+                @onclick='() => SetGender("male")'>♂ Male</button>
+        <button class="btn btn-sm @(selectedGender == "female" ? "btn-primary" : "btn-outline-primary")"
+                disabled="@showForeigns"
+                @onclick='() => SetGender("female")'>♀ Female</button>
+    </div>
+
+    <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" role="switch" id="activeToggle"
+               checked="@showInactive"
+               disabled="@showForeigns"
+               @onchange="OnToggleActive" />
+        <label class="form-check-label" for="activeToggle">Show Inactive</label>
+    </div>
+
+    <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" role="switch" id="foreignToggle"
+               checked="@showForeigns"
+               @onchange="OnToggleForeigns" />
+        <label class="form-check-label" for="foreignToggle">Show foreigns</label>
+    </div>
+</div>
+
+@* ── Search ──────────────────────────────────────────────────────────────── *@
+<div class="mb-3" style="max-width:380px">
+    <input class="form-control" placeholder="Search by name or surname…"
+           value="@searchQuery"
+           @oninput="OnSearch" />
+</div>
+
+@* ── Content ─────────────────────────────────────────────────────────────── *@
+@if (loading)
+{
+    <p class="text-muted">Loading…</p>
+}
+else if (!players.Any())
+{
+    <p class="text-muted">No players found.</p>
+}
+else
+{
+    @* Summary line *@
+    <p class="text-muted mb-2" style="font-size:.82rem">
+        @if (!string.IsNullOrWhiteSpace(searchQuery))
+        {
+            <span>Found <strong>@players.Count</strong> player(s) matching "@searchQuery"</span>
+        }
+        else
+        {
+            int from = currentPage * PageSize + 1;
+            int to   = Math.Min((currentPage + 1) * PageSize, totalCount);
+            <span>Showing <strong>@from–@to</strong> of <strong>@totalCount</strong> players</span>
+        }
+    </p>
+
+    @* ── Column headers ──────────────────────────────────────────────────── *@
+    <div class="lgtf-rankings-wrapper">
+    <div class="lgtf-rank-header">
+        <span class="lgtf-rank-old-place">Old</span>
+        <span class="lgtf-rank-new-place">New</span>
+        <span class="lgtf-rank-name">Player</span>
+        <span class="lgtf-rank-base-col" title="Base rating points">Base</span>
+        <span class="lgtf-rank-pwb-col" title="Points with bonus">+Bonus</span>
+    </div>
+
+    @* ── Player rows ─────────────────────────────────────────────────────── *@
+    <div class="lgtf-rankings-grid">
+        @foreach (var p in players)
+        {
+            bool isAll = selectedGender == "all";
+            int oldPlace  = isAll ? p.OverallPlace     : p.Place;
+            int calcPlace = isAll ? p.CalcOverallPlace : p.CalcPlace;
+            int diff = calcPlace > 0 && oldPlace > 0 ? oldPlace - calcPlace : 0; // positive = moved up
+            bool isLongText = calcPlace > 999 && Math.Abs(diff) > 99;
+            bool faded = !p.IsActive && !showForeigns;   // foreign players are always "inactive" - don't fade them
+            <div class="lgtf-rank-row">
+            <div class="lgtf-rank-card @(faded ? "lgtf-rank-inactive" : "")"
+                 title="@(faded ? "Inactive player" : "")"
+                 @onclick="() => GoToPlayer(p)">
+
+                <span class="lgtf-rank-old-place">@(oldPlace > 0 ? oldPlace : "—")</span>
+
+                <span class="lgtf-rank-new-place">
+                    @(calcPlace > 0 ? calcPlace : "—")
+                    @if (diff != 0)
+                    {
+                        if(isLongText)
+                        {
+                            <span class="@(diff > 0 ? "text-success" : "text-danger")" style="font-size:.65rem">
+                                @(diff > 0 ? $"▲" : $"▼")
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="@(diff > 0 ? "text-success" : "text-danger")" style="font-size:.65rem">
+                                @(diff > 0 ? $"▲{diff}" : $"▼{Math.Abs(diff)}")
+                            </span>
+                        }
+                    }
+                </span>
+
+                <span class="lgtf-rank-name">
+                    @p.FullName
+                    @if (faded)
+                    {
+                        <span class="badge bg-secondary ms-1" style="font-size:.6rem;vertical-align:middle">Inactive</span>
+                    }
+                    @if (isAdmin)
+                    {
+                        <button type="button" class="lgtf-rank-edit-btn" title="Edit player"
+                                @onclick="() => ToggleEdit(p)" @onclick:stopPropagation="true">✎</button>
+                    }
+                </span>
+
+                <span class="lgtf-rank-base-col text-muted">@p.Points</span>
+                <span class="lgtf-rank-pwb-col">
+                    <strong>@p.PointsWithBonus</strong>
+                </span>
+
+            </div>
+
+            @if (isAdmin && editingId == p.Id)
+            {
+                <div class="lgtf-rank-edit-panel">
+                    <div class="lgtf-edit-field">
+                        <label for="pwb-@p.Id">Points with bonus</label>
+                        <input id="pwb-@p.Id" type="number" min="0" class="form-control form-control-sm"
+                               @bind="editPwb" />
+                    </div>
+                    <div class="lgtf-edit-field">
+                        <label for="gender-@p.Id">Gender</label>
+                        <select id="gender-@p.Id" class="form-select form-select-sm" @bind="editGender">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="">Foreign (no gender)</option>
+                        </select>
+                    </div>
+                    <div class="lgtf-edit-actions">
+                        <button type="button" class="btn btn-sm btn-primary" disabled="@saving" @onclick="SaveEdit">
+                            @(saving ? "Saving…" : "Save")
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@saving" @onclick="CancelEdit">Cancel</button>
+                    </div>
+                    @if (editError != null)
+                    {
+                        <div class="text-danger small w-100">@editError</div>
+                    }
+                </div>
+            }
+            </div> @* lgtf-rank-row *@
+        }
+    </div>
+    </div> @* lgtf-rankings-wrapper *@
+
+    @* ── Pagination (hidden when searching) ──────────────────────────────── *@
+    @if (string.IsNullOrWhiteSpace(searchQuery) && totalPages > 0)
+    {
+        <div class="d-flex flex-wrap gap-1 mt-3 align-items-center">
+            <button class="btn btn-sm btn-outline-primary" @onclick="PrevPage"
+                    disabled="@(currentPage == 0)">← Prev</button>
+
+            @foreach (var pg in PageNumbers())
+            {
+                if (pg < 0)
+                {
+                    <span class="px-1 text-muted">…</span>
+                }
+                else
+                {
+                    var pgCopy = pg;
+                    <button class="btn btn-sm @(pgCopy == currentPage ? "btn-primary" : "btn-outline-primary")"
+                            @onclick="() => GoToPage(pgCopy)">@(pgCopy + 1)</button>
+                }
+            }
+
+            <button class="btn btn-sm btn-outline-primary" @onclick="NextPage"
+                    disabled="@(currentPage >= totalPages)">Next →</button>
+
+            <form class="d-flex align-items-center gap-1 ms-2" @onsubmit="GoToTypedPage">
+                <span class="small text-muted">Go to:</span>
+                <input type="number" class="form-control form-control-sm" style="width:70px" min="1" max="@(totalPages + 1)" @bind="typedPage" />
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Go</button>
+            </form>
+        </div>
+    }
+}
+
+@code {
+    const int PageSize = 100;
+
+    List<PlayerDbEntry> players     = new();
+    int  totalCount   = 0;
+    int  currentPage  = 0;
+    int  totalPages   = 0;
+    bool loading      = true;
+    bool showInactive = false;
+    bool showForeigns = false;
+    string selectedGender = "all";
+    string searchQuery    = "";
+    int  typedPage    = 1;
+
+    // admin edit
+    bool    isAdmin;
+    int?    editingId;
+    int     editPwb;
+    string  editGender = "";
+    bool    saving;
+    string? editError;
+
+    private CancellationTokenSource? _searchCts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthProvider.GetAuthenticationStateAsync();
+        isAdmin = auth.User.IsInRole("Admin");
+        await LoadAsync();
+    }
+
+    async Task LoadAsync(bool showSpinner = true)
+    {
+        if (showSpinner)
+        {
+            loading = true;
+            StateHasChanged();
+        }
+        var (list, total) = await RankingService.GetPlayersPageAsync(
+            selectedGender, showInactive, currentPage, PageSize, searchQuery, showForeigns);
+        players    = list;
+        totalCount = total;
+        totalPages = total > 0 ? (total - 1) / PageSize : 0;
+        loading    = false;
+    }
+
+    async Task SetGender(string g)
+    {
+        selectedGender = g;
+        currentPage    = 0;
+        editingId      = null;
+        await LoadAsync();
+    }
+
+    async Task OnToggleForeigns(ChangeEventArgs e)
+    {
+        showForeigns = (bool)(e.Value ?? false);
+        currentPage  = 0;
+        editingId    = null;
+        await LoadAsync();
+    }
+
+    void ToggleEdit(PlayerDbEntry p)
+    {
+        if (editingId == p.Id)
+        {
+            editingId = null;
+            return;
+        }
+
+        editingId  = p.Id;
+        editPwb    = p.PointsWithBonus;
+        editGender = (p.Gender ?? "").Trim().ToLowerInvariant();
+        editError  = null;
+    }
+
+    void CancelEdit() => editingId = null;
+
+    async Task SaveEdit()
+    {
+        if (!isAdmin || editingId is not int id) return;
+
+        saving    = true;
+        editError = null;
+        try
+        {
+            await RankingService.UpdatePlayerAsync(id, editPwb, editGender);
+            editingId = null;
+            await LoadAsync(showSpinner: false);   // keep scroll position
+        }
+        catch (Exception ex)
+        {
+            editError = $"Could not save: {ex.Message}";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    async Task OnToggleActive(ChangeEventArgs e)
+    {
+        showInactive = (bool)(e.Value ?? false);
+        currentPage  = 0;
+        editingId    = null;
+        await LoadAsync();
+    }
+
+    async Task OnSearch(ChangeEventArgs e)
+    {
+        searchQuery = e.Value?.ToString() ?? "";
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        try
+        {
+            await Task.Delay(280, token);
+            currentPage = 0;
+            await LoadAsync();
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    async Task PrevPage() { if (currentPage > 0)          { currentPage--; typedPage = currentPage + 1; await LoadAsync(); } }
+    async Task NextPage() { if (currentPage < totalPages) { currentPage++; typedPage = currentPage + 1; await LoadAsync(); } }
+    async Task GoToPage(int pg)                            { currentPage = pg; typedPage = currentPage + 1; await LoadAsync(); }
+
+    async Task GoToTypedPage()
+    {
+        int clamped = Math.Clamp(typedPage, 1, totalPages + 1);
+        typedPage = clamped;
+        currentPage = clamped - 1;
+        await LoadAsync();
+    }
+
+    // p.Id is the PlayerDB id - the same id the games table uses. (This used to call
+    // GetOrCreatePlayer, which inserted a new duplicate PlayerDB row on every click.)
+    void GoToPlayer(PlayerDbEntry p) => Nav.NavigateTo($"/lgtf-tt?pid={p.Id}");
+
+    /// <summary>
+    /// Returns page indices to display, using a sliding window around the
+    /// current page. -1 is used as a sentinel for the "…" ellipsis.
+    /// </summary>
+    IEnumerable<int> PageNumbers()
+    {
+        var visible = new SortedSet<int>();
+        visible.Add(0);
+        visible.Add(totalPages);
+        for (int i = Math.Max(0, currentPage - 2); i <= Math.Min(totalPages, currentPage + 2); i++)
+            visible.Add(i);
+
+        int prev = -2;
+        foreach (int pg in visible)
+        {
+            if (pg - prev > 1) yield return -1; // ellipsis
+            yield return pg;
+            prev = pg;
+        }
+    }
+}

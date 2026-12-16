@@ -1,5 +1,4 @@
-using MartinsWeb.Models;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 
 namespace MartinsWeb.Data
 {
@@ -36,6 +35,11 @@ namespace MartinsWeb.Data
         public DbSet<TournamentPlayerTT> TournamentPlayersTT { get; set; } = null!;
         public DbSet<GameTT> GamesTT { get; set; } = null!;
         public DbSet<GameSetTT> GameSetsTT { get; set; } = null!;
+
+        // Secret Santa
+        public DbSet<SecretSantaParticipant> SecretSantaParticipants { get; set; } = null!;
+        public DbSet<SecretSantaDraw> SecretSantaDraws { get; set; } = null!;
+        public DbSet<SecretSantaPairing> SecretSantaPairings { get; set; } = null!;
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -191,6 +195,27 @@ namespace MartinsWeb.Data
                 e.HasIndex(s => new { s.GameId, s.SetNumber }).IsUnique();
                 e.HasOne(s => s.Game).WithMany(g => g.Sets)
                  .HasForeignKey(s => s.GameId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ── Secret Santa ─────────────────────────────────────────────────
+            modelBuilder.Entity<SecretSantaParticipant>(e =>
+            {
+                e.HasIndex(p => p.Name).IsUnique();
+                e.HasOne(p => p.Spouse).WithMany()
+                 .HasForeignKey(p => p.SpouseId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne(p => p.LastYearGiftee).WithMany()
+                 .HasForeignKey(p => p.LastYearGifteeId).OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<SecretSantaPairing>(e =>
+            {
+                e.HasOne(p => p.Draw).WithMany(d => d.Pairings)
+                 .HasForeignKey(p => p.DrawId).OnDelete(DeleteBehavior.Cascade);
+                // History keeps names/emails, so deleting a participant only clears the link.
+                e.HasOne<SecretSantaParticipant>().WithMany()
+                 .HasForeignKey(p => p.GifterId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne<SecretSantaParticipant>().WithMany()
+                 .HasForeignKey(p => p.GifteeId).OnDelete(DeleteBehavior.SetNull);
             });
         }
     }
